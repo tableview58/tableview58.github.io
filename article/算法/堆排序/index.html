@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <link rel="icon" type="image/x-icon" href="/favicon.ico?v=2">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>堆排序</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/vendor/highlight/github.min.css">
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div style="width:133px; height:49px; display:flex; align-items:center; justify-content:center;">
+         <img class="head-icon" src="/unity-logo.png" alt="Unity">                   
+      </div>
+      <a class="brand" href="/">Tina的博客</a>
+      <nav class="menu">
+      <a class="" href="/">全部</a>
+      <a class="" href="/category/3D%E6%95%B0%E5%AD%A6%E5%9F%BA%E7%A1%80">3D数学基础</a>
+<a class="" href="/category/%E7%83%AD%E6%9B%B4%E6%96%B0">热更新</a>
+<a class="" href="/category/%E8%AE%BE%E8%AE%A1%E6%A8%A1%E5%BC%8F">设计模式</a>
+<a class="active" href="/category/%E7%AE%97%E6%B3%95">算法</a>
+<a class="" href="/category/%E7%BD%91%E7%BB%9C">网络</a>
+<a class="" href="/category/%E5%B0%8F%E7%9A%84%E6%96%B9%E6%B3%95%E5%A4%87%E5%BF%98%E5%BD%95">小的方法备忘录</a>
+<a class="" href="/category/%E5%B0%8F%E6%8A%80%E8%83%BD">小技能</a>
+<a class="" href="/category/%E6%80%A7%E8%83%BD%E4%BC%98%E5%8C%96">性能优化</a>
+<a class="" href="/category/AVG%E6%B8%B8%E6%88%8F">AVG游戏</a>
+<a class="" href="/category/C%23%E6%AF%8F%E6%97%A5%E7%BB%83%E4%B9%A0%E9%A2%98">C#每日练习题</a>
+<a class="" href="/category/img">img</a>
+<a class="" href="/category/RGP_%E5%A1%9E%E5%B0%94%E8%BE%BE">RGP_塞尔达</a>
+    </nav>
+    </header>
+    <main>
+      <a class="back" href="/category/%E7%AE%97%E6%B3%95">← 算法</a>
+    <article class="post">
+      <p class="meta">2026-08-16</p>
+      <h1>堆排序</h1>
+      <div class="markdown"><h1>堆排序</h1>
+<p>堆排序是一种基于堆数据结构的比较排序算法。堆是一种==特殊的完全二叉树==结构，分为==最大堆==和==最小堆==。</p>
+<h2>最大堆</h2>
+<p>最大堆（Max Heap）在每个父节点都大于或等于其子节点。最大堆可以用于升序排序</p>
+<h4>例如：</h4>
+<p>初始数组: [4, 10, 3, 5, 1]</p>
+<p>调整后: [10, 5, 3, 4, 1]</p>
+<pre><code class="hljs">    10
+   /  \
+  5    3
+ / \
+4   1
+</code></pre><p>例子：</p>
+<pre><code class="hljs language-csharp"><span class="hljs-keyword">class</span> <span class="hljs-title">Program</span>
+{
+    <span class="hljs-function"><span class="hljs-keyword">static</span> <span class="hljs-keyword">void</span> <span class="hljs-title">Main</span>(<span class="hljs-params"><span class="hljs-built_in">string</span>[] <span class="hljs-keyword">args</span></span>)</span>
+    {
+        <span class="hljs-comment">// 定义一个整型数组 data，包含要排序的元素</span>
+        <span class="hljs-built_in">int</span>[] data = { <span class="hljs-number">50</span>, <span class="hljs-number">10</span>, <span class="hljs-number">90</span>, <span class="hljs-number">30</span>, <span class="hljs-number">70</span>, <span class="hljs-number">40</span>, <span class="hljs-number">80</span>, <span class="hljs-number">60</span>, <span class="hljs-number">20</span> };
+
+        <span class="hljs-comment">// 调用 HeapSort 方法对数组 data 进行堆排序</span>
+        HeapSort(data);
+
+        <span class="hljs-comment">// 遍历输出排序后的数组元素</span>
+        <span class="hljs-keyword">foreach</span>(<span class="hljs-built_in">int</span> i <span class="hljs-keyword">in</span> data)
+        {
+            Console.Write(i + <span class="hljs-string">&quot; &quot;</span>);
+        }
+
+        <span class="hljs-comment">// 输出换行符</span>
+        Console.WriteLine();
+
+        <span class="hljs-comment">// 读取一个按键输入，防止控制台关闭（通常用于控制台程序调试）</span>
+        Console.ReadKey();
+    }
+
+    <span class="hljs-comment">// 堆排序方法，接受一个整型数组 data</span>
+    <span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-keyword">static</span> <span class="hljs-keyword">void</span> <span class="hljs-title">HeapSort</span>(<span class="hljs-params"><span class="hljs-built_in">int</span>[] data</span>)</span>
+    {
+        <span class="hljs-built_in">int</span> length = data.Length; <span class="hljs-comment">// 获取数组长度</span>
+
+        <span class="hljs-comment">// 构建大顶堆，从最后一个非叶子节点开始调整</span>
+        <span class="hljs-keyword">for</span> (<span class="hljs-built_in">int</span> i = length / <span class="hljs-number">2</span> - <span class="hljs-number">1</span>; i &gt;= <span class="hljs-number">0</span>; i--)
+        {
+            <span class="hljs-comment">// 调整当前节点 i 及其子树为大顶堆</span>
+            HeapAdjust(data, i, length);
+        }
+
+        <span class="hljs-comment">// 进行排序操作</span>
+        <span class="hljs-keyword">for</span> (<span class="hljs-built_in">int</span> i = length - <span class="hljs-number">1</span>; i &gt; <span class="hljs-number">0</span>; i--)
+        {
+            <span class="hljs-comment">// 交换堆顶元素（最大值）和当前堆的最后一个元素</span>
+            <span class="hljs-built_in">int</span> temp = data[<span class="hljs-number">0</span>];
+            data[<span class="hljs-number">0</span>] = data[i];
+            data[i] = temp;
+
+            <span class="hljs-comment">// 调整剩余的堆为大顶堆，忽略已经排序的部分</span>
+            HeapAdjust(data, <span class="hljs-number">0</span>, i);
+        }
+    }
+
+    <span class="hljs-comment">// 调整方法，将以 currentNode 为根节点的子树调整为大顶堆</span>
+    <span class="hljs-function"><span class="hljs-keyword">private</span> <span class="hljs-keyword">static</span> <span class="hljs-keyword">void</span> <span class="hljs-title">HeapAdjust</span>(<span class="hljs-params"><span class="hljs-built_in">int</span>[] data, <span class="hljs-built_in">int</span> currentNode, <span class="hljs-built_in">int</span> length</span>)</span>
+    {
+        <span class="hljs-built_in">int</span> largest = currentNode; <span class="hljs-comment">// 初始化 largest 为当前节点的索引</span>
+        <span class="hljs-built_in">int</span> leftChild = <span class="hljs-number">2</span> * currentNode + <span class="hljs-number">1</span>; <span class="hljs-comment">// 计算左子节点的索引</span>
+        <span class="hljs-built_in">int</span> rightChild = <span class="hljs-number">2</span> * currentNode + <span class="hljs-number">2</span>; <span class="hljs-comment">// 计算右子节点的索引</span>
+
+        <span class="hljs-comment">// 如果左子节点存在并且大于当前节点，将 largest 更新为左子节点</span>
+        <span class="hljs-keyword">if</span> (leftChild &lt; length &amp;&amp; data[leftChild] &gt; data[largest])
+        {
+            largest = leftChild;
+        }
+
+        <span class="hljs-comment">// 如果右子节点存在并且大于当前最大节点，将 largest 更新为右子节点</span>
+        <span class="hljs-keyword">if</span> (rightChild &lt; length &amp;&amp; data[rightChild] &gt; data[largest])
+        {
+            largest = rightChild;
+        }
+
+        <span class="hljs-comment">// 如果 largest 不是当前节点，说明子节点中有比当前节点更大的值</span>
+        <span class="hljs-keyword">if</span> (largest != currentNode)
+        {
+            <span class="hljs-comment">// 交换当前节点和最大节点的值</span>
+            <span class="hljs-built_in">int</span> temp = data[currentNode];
+            data[currentNode] = data[largest];
+            data[largest] = temp;
+
+            <span class="hljs-comment">// 递归调整受影响的子树</span>
+            HeapAdjust(data, largest, length);
+        }
+    }
+}
+</code></pre></div>
+    </article>
+    </main>
+  </div>
+  
+</body>
+</html>

@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <link rel="icon" type="image/x-icon" href="/favicon.ico?v=2">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>向量归一化</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/vendor/highlight/github.min.css">
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div style="width:133px; height:49px; display:flex; align-items:center; justify-content:center;">
+         <img class="head-icon" src="/unity-logo.png" alt="Unity">                   
+      </div>
+      <a class="brand" href="/">Tina的博客</a>
+      <nav class="menu">
+      <a class="" href="/">全部</a>
+      <a class="active" href="/category/3D%E6%95%B0%E5%AD%A6%E5%9F%BA%E7%A1%80">3D数学基础</a>
+<a class="" href="/category/%E7%83%AD%E6%9B%B4%E6%96%B0">热更新</a>
+<a class="" href="/category/%E8%AE%BE%E8%AE%A1%E6%A8%A1%E5%BC%8F">设计模式</a>
+<a class="" href="/category/%E7%AE%97%E6%B3%95">算法</a>
+<a class="" href="/category/%E7%BD%91%E7%BB%9C">网络</a>
+<a class="" href="/category/%E5%B0%8F%E7%9A%84%E6%96%B9%E6%B3%95%E5%A4%87%E5%BF%98%E5%BD%95">小的方法备忘录</a>
+<a class="" href="/category/%E5%B0%8F%E6%8A%80%E8%83%BD">小技能</a>
+<a class="" href="/category/%E6%80%A7%E8%83%BD%E4%BC%98%E5%8C%96">性能优化</a>
+<a class="" href="/category/AVG%E6%B8%B8%E6%88%8F">AVG游戏</a>
+<a class="" href="/category/C%23%E6%AF%8F%E6%97%A5%E7%BB%83%E4%B9%A0%E9%A2%98">C#每日练习题</a>
+<a class="" href="/category/img">img</a>
+<a class="" href="/category/RGP_%E5%A1%9E%E5%B0%94%E8%BE%BE">RGP_塞尔达</a>
+    </nav>
+    </header>
+    <main>
+      <a class="back" href="/category/3D%E6%95%B0%E5%AD%A6%E5%9F%BA%E7%A1%80">← 3D数学基础</a>
+    <article class="post">
+      <p class="meta">2026-08-16</p>
+      <h1>向量归一化</h1>
+      <div class="markdown"><h1>Unity 中 <code>normalized</code> 和 <code>Normalize()</code> 的区别</h1>
+<pre><code class="hljs language-csharp"><span class="hljs-comment">// 写法一</span>
+dir = dir.normalized;
+
+<span class="hljs-comment">// 写法二</span>
+dir.Normalize();</code></pre><p>这两种写法的最终目的基本相同：</p>
+<blockquote>
+<p>将向量 <code>dir</code> 转换为长度为 <code>1</code> 的单位向量，同时保持原来的方向不变。</p>
+</blockquote>
+<p>但是，它们的调用形式、是否修改原对象、返回值以及适用场景并不完全相同。</p>
+<hr>
+<h2>一、什么是向量归一化</h2>
+<p>假设有一个向量：</p>
+<pre><code class="hljs language-csharp">Vector3 dir = <span class="hljs-keyword">new</span> Vector3(<span class="hljs-number">3f</span>, <span class="hljs-number">0f</span>, <span class="hljs-number">4f</span>);</code></pre><p>它的长度为：</p>
+<pre><code class="hljs">√(3² + 0² + 4²) = 5</code></pre><p>归一化就是用向量的每个分量除以向量长度：</p>
+<pre><code class="hljs">(3, 0, 4) ÷ 5 = (0.6, 0, 0.8)</code></pre><p>归一化后的向量是：</p>
+<pre><code class="hljs language-csharp">(<span class="hljs-number">0.6f</span>, <span class="hljs-number">0f</span>, <span class="hljs-number">0.8f</span>)</code></pre><p>它的长度变成了 <code>1</code>，但方向没有发生变化。</p>
+<p>可以理解为：</p>
+<pre><code class="hljs">归一化前：方向 + 长度
+归一化后：只保留方向，长度固定为 1</code></pre><p>单位向量经常用于：</p>
+<ul>
+<li>表示移动方向</li>
+<li>表示射线方向</li>
+<li>表示角色朝向</li>
+<li>表示两个物体之间的方向</li>
+<li>避免向量长度影响移动速度</li>
+</ul>
+<p>例如：</p>
+<pre><code class="hljs language-csharp">Vector3 moveDirection = target.position - transform.position;
+moveDirection.Normalize();
+
+transform.position += moveDirection * moveSpeed * Time.deltaTime;</code></pre><p>这里归一化之后，<code>moveDirection</code> 只负责表示方向，真正的移动速度由 <code>moveSpeed</code> 决定。</p>
+<hr>
+<h2>二、写法一：使用 <code>normalized</code> 属性</h2>
+<pre><code class="hljs language-csharp">dir = dir.normalized;</code></pre><h3>1. <code>normalized</code> 是一个属性</h3>
+<p><code>normalized</code> 是 <code>Vector3</code> 提供的只读属性：</p>
+<pre><code class="hljs language-csharp"><span class="hljs-keyword">public</span> Vector3 normalized { <span class="hljs-keyword">get</span>; }</code></pre><p>它会根据当前向量计算出一个新的单位向量，然后将这个新向量返回。</p>
+<p>重要特点是：</p>
+<blockquote>
+<p><code>dir.normalized</code> 不会直接修改原来的 <code>dir</code>，而是返回一个新的归一化向量。</p>
+</blockquote>
+<p>例如：</p>
+<pre><code class="hljs language-csharp">Vector3 dir = <span class="hljs-keyword">new</span> Vector3(<span class="hljs-number">3f</span>, <span class="hljs-number">0f</span>, <span class="hljs-number">4f</span>);
+
+Vector3 normalizedDir = dir.normalized;
+
+Debug.Log(dir);           <span class="hljs-comment">// (3, 0, 4)</span>
+Debug.Log(normalizedDir); <span class="hljs-comment">// (0.6, 0, 0.8)</span></code></pre><p>此时原来的 <code>dir</code> 没有改变。</p>
+<p>只有在重新赋值时，<code>dir</code> 才会变成归一化后的结果：</p>
+<pre><code class="hljs language-csharp">dir = dir.normalized;</code></pre><p>执行过程相当于：</p>
+<pre><code class="hljs language-csharp">Vector3 temp = dir.normalized;
+dir = temp;</code></pre><p>也就是：</p>
+<ol>
+<li>读取原来的 <code>dir</code></li>
+<li>根据原来的 <code>dir</code> 计算一个新向量</li>
+<li>将新向量赋值回 <code>dir</code></li>
+</ol>
+<h3>2. 为什么必须写成 <code>dir = dir.normalized</code></h3>
+<p>下面这行代码虽然可以访问属性，但通常没有实际意义：</p>
+<pre><code class="hljs language-csharp">dir.normalized;</code></pre><p>因为它只是计算并返回了一个新向量，却没有保存返回结果。</p>
+<p>类似于：</p>
+<pre><code class="hljs language-csharp"><span class="hljs-number">10</span> + <span class="hljs-number">20</span>;</code></pre><p>虽然完成了计算，但结果没有被使用。</p>
+<p>因此应该写成：</p>
+<pre><code class="hljs language-csharp">dir = dir.normalized;</code></pre><p>或者保存到另一个变量中：</p>
+<pre><code class="hljs language-csharp">Vector3 normalizedDir = dir.normalized;</code></pre><h3>3. <code>normalized</code> 适合什么场景</h3>
+<h4>场景一：希望保留原始向量</h4>
+<pre><code class="hljs language-csharp">Vector3 offset = target.position - transform.position;
+Vector3 direction = offset.normalized;</code></pre><p>此时：</p>
+<ul>
+<li><code>offset</code> 保留距离和方向</li>
+<li><code>direction</code> 只表示方向</li>
+</ul>
+<p>例如：</p>
+<pre><code class="hljs language-csharp"><span class="hljs-built_in">float</span> distance = offset.magnitude;
+Vector3 direction = offset.normalized;</code></pre><h4>场景二：只在表达式中临时使用</h4>
+<pre><code class="hljs language-csharp">transform.position += dir.normalized * moveSpeed * Time.deltaTime;</code></pre><p>这里不需要永久修改 <code>dir</code>，只需要临时取得它的单位方向。</p>
+<p>再例如：</p>
+<pre><code class="hljs language-csharp">Vector3 direction =
+    (target.position - transform.position).normalized;</code></pre><p>这种链式写法比较直观：</p>
+<pre><code class="hljs">目标位置 - 当前位置
+→ 得到目标偏移向量
+→ 取 normalized
+→ 得到目标方向</code></pre><h4>场景三：代码更强调“获取一个归一化结果”</h4>
+<pre><code class="hljs language-csharp">Vector3 direction = dir.normalized;</code></pre><p>从代码语义上看，它表达的是：</p>
+<blockquote>
+<p>根据 <code>dir</code> 获取一个归一化后的方向。</p>
+</blockquote>
+<hr>
+<h2>三、写法二：使用 <code>Normalize()</code> 方法</h2>
+<pre><code class="hljs language-csharp">dir.Normalize();</code></pre><h3>1. <code>Normalize()</code> 是一个实例方法</h3>
+<p><code>Normalize()</code> 是 <code>Vector3</code> 提供的方法：</p>
+<pre><code class="hljs language-csharp"><span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-keyword">void</span> <span class="hljs-title">Normalize</span>()</span>;</code></pre><p>这里需要注意它的返回类型是：</p>
+<pre><code class="hljs language-csharp"><span class="hljs-keyword">void</span></code></pre><p>也就是说：</p>
+<blockquote>
+<p><code>Normalize()</code> 不返回一个新的 <code>Vector3</code>，而是直接修改调用它的向量变量。</p>
+</blockquote>
+<p>例如：</p>
+<pre><code class="hljs language-csharp">Vector3 dir = <span class="hljs-keyword">new</span> Vector3(<span class="hljs-number">3f</span>, <span class="hljs-number">0f</span>, <span class="hljs-number">4f</span>);
+
+dir.Normalize();
+
+Debug.Log(dir); <span class="hljs-comment">// (0.6, 0, 0.8)</span></code></pre><p>调用前：</p>
+<pre><code class="hljs">dir = (3, 0, 4)</code></pre><p>调用后：</p>
+<pre><code class="hljs">dir = (0.6, 0, 0.8)</code></pre><p>可以理解为：</p>
+<pre><code class="hljs">把 dir 自己修改成单位向量</code></pre><h3>2. 为什么不需要重新赋值</h3>
+<p>因为 <code>Normalize()</code> 会修改 <code>dir</code> 本身，所以不需要写成：</p>
+<pre><code class="hljs language-csharp">dir = dir.Normalize();</code></pre><p>而且这行代码会报错，因为 <code>Normalize()</code> 的返回类型是 <code>void</code>，没有可以赋值给 <code>dir</code> 的结果。</p>
+<p>正确写法是：</p>
+<pre><code class="hljs language-csharp">dir.Normalize();</code></pre><h3>3. <code>Normalize()</code> 适合什么场景</h3>
+<h4>场景一：确定不再需要原来的向量长度</h4>
+<pre><code class="hljs language-csharp">Vector3 dir = target.position - transform.position;
+dir.Normalize();</code></pre><p>此时已经明确只关心方向，不再需要原来的距离，因此可以直接修改 <code>dir</code>。</p>
+<h4>场景二：希望明确表达“修改当前变量”</h4>
+<pre><code class="hljs language-csharp">dir.Normalize();</code></pre><p>这种写法从语义上表达的是：</p>
+<blockquote>
+<p>将 <code>dir</code> 自身归一化。</p>
+</blockquote>
+<p>例如：</p>
+<pre><code class="hljs language-csharp">Vector3 moveDirection =
+    cameraRight * input.x +
+    cameraForward * input.y;
+
+moveDirection.Normalize();
+
+characterController.Move(
+    moveDirection * moveSpeed * Time.deltaTime
+);</code></pre><hr>
+<h2>四、两种写法的核心区别</h2>
+<table>
+<thead>
+<tr>
+<th>对比项</th>
+<th><code>dir = dir.normalized</code></th>
+<th><code>dir.Normalize()</code></th>
+</tr>
+</thead>
+<tbody><tr>
+<td>类型</td>
+<td>属性</td>
+<td>方法</td>
+</tr>
+<tr>
+<td>是否返回新向量</td>
+<td>是</td>
+<td>否</td>
+</tr>
+<tr>
+<td>返回类型</td>
+<td><code>Vector3</code></td>
+<td><code>void</code></td>
+</tr>
+<tr>
+<td>是否直接修改调用对象</td>
+<td>否</td>
+<td>是</td>
+</tr>
+<tr>
+<td>是否需要重新赋值</td>
+<td>是</td>
+<td>否</td>
+</tr>
+<tr>
+<td>能否保留原始向量</td>
+<td>可以</td>
+<td>默认不保留</td>
+</tr>
+<tr>
+<td>能否用于链式表达式</td>
+<td>可以</td>
+<td>不可以</td>
+</tr>
+<tr>
+<td>最终归一化结果</td>
+<td>基本相同</td>
+<td>基本相同</td>
+</tr>
+</tbody></table>
+<p>最核心的区别可以记成：</p>
+<pre><code class="hljs">normalized：返回归一化后的新向量
+Normalize()：修改当前向量本身</code></pre><hr>
+<h2>五、为什么一个有括号，一个没有括号</h2>
+<pre><code class="hljs language-csharp">dir.normalized</code></pre><p>没有括号，是因为 <code>normalized</code> 是属性。</p>
+<p>属性在使用方式上类似于变量：</p>
+<pre><code class="hljs language-csharp"><span class="hljs-built_in">float</span> length = dir.magnitude;
+Vector3 unitDir = dir.normalized;</code></pre><p>而：</p>
+<pre><code class="hljs language-csharp">dir.Normalize()</code></pre><p>有括号，是因为 <code>Normalize</code> 是方法。</p>
+<p>方法表示执行一个操作：</p>
+<pre><code class="hljs language-csharp">dir.Normalize();</code></pre><p>可以这样区分：</p>
+<pre><code class="hljs">normalized：获取一个值
+Normalize()：执行一个操作</code></pre><hr>
+<h2>六、<code>Vector3</code> 是结构体，这一点为什么重要</h2>
+<p>Unity 中的 <code>Vector3</code> 是一个结构体：</p>
+<pre><code class="hljs language-csharp"><span class="hljs-keyword">public</span> <span class="hljs-keyword">struct</span> Vector3</code></pre><p>结构体属于值类型。</p>
+<p>因此：</p>
+<pre><code class="hljs language-csharp">dir.Normalize();</code></pre><p>可以直接修改局部变量 <code>dir</code> 中保存的 <code>x</code>、<code>y</code>、<code>z</code> 分量。</p>
+<p>但当向量是通过某个属性取得时，不能总是直接调用 <code>Normalize()</code>。</p>
+<p>例如，假设有一个属性：</p>
+<pre><code class="hljs language-csharp"><span class="hljs-keyword">public</span> Vector3 Direction { <span class="hljs-keyword">get</span>; <span class="hljs-keyword">set</span>; }</code></pre><p>下面的写法可能无法通过编译：</p>
+<pre><code class="hljs language-csharp">Direction.Normalize();</code></pre><p>原因是属性读取出来的结构体可能只是一个临时副本，而不是可以直接修改的变量。</p>
+<p>更安全、清晰的写法是：</p>
+<pre><code class="hljs language-csharp">Vector3 direction = Direction;
+direction.Normalize();
+Direction = direction;</code></pre><p>或者直接使用：</p>
+<pre><code class="hljs language-csharp">Direction = Direction.normalized;</code></pre><p>因此，在处理结构体属性时，<code>normalized</code> 往往更方便。</p>
+<hr>
+<h2>七、零向量会发生什么</h2>
+<p>零向量是：</p>
+<pre><code class="hljs language-csharp">Vector3.zero</code></pre><p>也就是：</p>
+<pre><code class="hljs">(0, 0, 0)</code></pre><p>它的长度为 <code>0</code>，数学上无法定义方向。</p>
+<p>Unity 会对长度非常小的向量进行特殊处理：</p>
+<pre><code class="hljs language-csharp">Vector3 dir = Vector3.zero;
+
+Vector3 result = dir.normalized;</code></pre><p>结果仍然是：</p>
+<pre><code class="hljs language-csharp">Vector3.zero</code></pre><p>调用：</p>
+<pre><code class="hljs language-csharp">dir.Normalize();</code></pre><p>结果也仍然是：</p>
+<pre><code class="hljs language-csharp">Vector3.zero</code></pre><p>因此：</p>
+<pre><code class="hljs">零向量归一化后仍然是零向量</code></pre><p>从业务逻辑上看，零向量通常表示“没有方向”。</p>
+<p>可以先判断：</p>
+<pre><code class="hljs language-csharp"><span class="hljs-keyword">if</span> (direction.sqrMagnitude &gt; <span class="hljs-number">0.0001f</span>)
+{
+    direction.Normalize();
+}</code></pre><hr>
+<h2>八、归一化为什么会影响角色移动速度</h2>
+<p>假设通过键盘输入生成移动方向：</p>
+<pre><code class="hljs language-csharp">Vector3 moveDirection =
+    Vector3.right * horizontal +
+    Vector3.forward * vertical;</code></pre><p>只按前进键时：</p>
+<pre><code class="hljs">horizontal = 0
+vertical = 1
+
+moveDirection = (0, 0, 1)
+长度 = 1</code></pre><p>同时按前进键和右键时：</p>
+<pre><code class="hljs">horizontal = 1
+vertical = 1
+
+moveDirection = (1, 0, 1)
+长度约为 1.414</code></pre><p>如果直接移动：</p>
+<pre><code class="hljs language-csharp">transform.position +=
+    moveDirection * moveSpeed * Time.deltaTime;</code></pre><p>斜向移动速度会变成直线移动速度的约 <code>1.414</code> 倍。</p>
+<p>归一化之后：</p>
+<pre><code class="hljs language-csharp">moveDirection.Normalize();</code></pre><p>斜向向量会变成近似：</p>
+<pre><code class="hljs">(0.707, 0, 0.707)</code></pre><p>它的长度是 <code>1</code>，所以各个方向的总移动速度保持一致。</p>
+<hr>
+<h2>九、归一化也可能丢失输入力度</h2>
+<p>归一化会把所有非零向量的长度变成 <code>1</code>。</p>
+<p>例如手柄摇杆输入：</p>
+<pre><code class="hljs">轻推摇杆：(0.2, 0.1)
+重推摇杆：(0.9, 0.8)</code></pre><p>如果全部直接归一化：</p>
+<pre><code class="hljs language-csharp">inputDirection.Normalize();</code></pre><p>两种输入最后都会变成长度为 <code>1</code> 的向量。</p>
+<p>这意味着轻推摇杆和重推摇杆可能获得相同的移动速度。</p>
+<p>处理模拟摇杆时，经常更适合使用：</p>
+<pre><code class="hljs language-csharp">moveDirection = Vector3.ClampMagnitude(moveDirection, <span class="hljs-number">1f</span>);</code></pre><p>它的效果是：</p>
+<ul>
+<li>长度小于 <code>1</code>：保留原长度</li>
+<li>长度大于 <code>1</code>：限制为 <code>1</code></li>
+</ul>
+<p>对比：</p>
+<pre><code class="hljs">Normalize：
+所有非零向量都强制变成长度 1
+
+ClampMagnitude：
+只有超过最大长度时才进行限制</code></pre><hr>
+<h2>十、常见错误写法</h2>
+<h3>错误一：没有接收 <code>normalized</code> 的返回值</h3>
+<pre><code class="hljs language-csharp">dir.normalized;</code></pre><p>正确写法：</p>
+<pre><code class="hljs language-csharp">dir = dir.normalized;</code></pre><p>或者：</p>
+<pre><code class="hljs language-csharp">Vector3 normalizedDir = dir.normalized;</code></pre><h3>错误二：试图接收 <code>Normalize()</code> 的返回值</h3>
+<pre><code class="hljs language-csharp">dir = dir.Normalize();</code></pre><p>错误原因：</p>
+<pre><code class="hljs">Normalize() 返回 void，不能赋值给 Vector3。</code></pre><p>正确写法：</p>
+<pre><code class="hljs language-csharp">dir.Normalize();</code></pre><h3>错误三：以为 <code>normalized</code> 会修改原变量</h3>
+<pre><code class="hljs language-csharp">Vector3 dir = <span class="hljs-keyword">new</span> Vector3(<span class="hljs-number">3f</span>, <span class="hljs-number">0f</span>, <span class="hljs-number">4f</span>);
+
+Vector3 result = dir.normalized;</code></pre><p>此时：</p>
+<pre><code class="hljs">dir 仍然是 (3, 0, 4)
+result 是 (0.6, 0, 0.8)</code></pre><h3>错误四：过早归一化，导致距离信息丢失</h3>
+<pre><code class="hljs language-csharp">Vector3 offset = target.position - transform.position;
+offset.Normalize();
+
+<span class="hljs-built_in">float</span> distance = offset.magnitude;</code></pre><p>此时只要目标和当前位置不同：</p>
+<pre><code class="hljs">distance 基本恒等于 1</code></pre><p>正确顺序：</p>
+<pre><code class="hljs language-csharp">Vector3 offset = target.position - transform.position;
+
+<span class="hljs-built_in">float</span> distance = offset.magnitude;
+Vector3 direction = offset.normalized;</code></pre><hr>
+<h2>十一、应该选择哪一种写法</h2>
+<h3>使用 <code>normalized</code> 的情况</h3>
+<p>需要保留原向量：</p>
+<pre><code class="hljs language-csharp">Vector3 direction = offset.normalized;</code></pre><p>需要在表达式中临时使用：</p>
+<pre><code class="hljs language-csharp">transform.forward = direction.normalized;</code></pre><p>处理属性或计算结果：</p>
+<pre><code class="hljs language-csharp">Direction = Direction.normalized;</code></pre><p>希望代码表达“获取一个新结果”：</p>
+<pre><code class="hljs language-csharp">Vector3 unitDirection = direction.normalized;</code></pre><h3>使用 <code>Normalize()</code> 的情况</h3>
+<p>不再需要原向量长度：</p>
+<pre><code class="hljs language-csharp">direction.Normalize();</code></pre><p>希望直接修改当前局部变量：</p>
+<pre><code class="hljs language-csharp">moveDirection.Normalize();</code></pre><p>后续所有代码都应该使用单位向量：</p>
+<pre><code class="hljs language-csharp">Vector3 direction = target.position - transform.position;
+direction.Normalize();
+
+Move(direction);
+Rotate(direction);</code></pre><hr>
+<h2>十二、性能上应该怎么选</h2>
+<p>在绝大多数普通游戏逻辑中，两者的性能差异通常不值得关注。</p>
+<pre><code class="hljs language-csharp">dir = dir.normalized;</code></pre><p>和：</p>
+<pre><code class="hljs language-csharp">dir.Normalize();</code></pre><p>都需要进行类似的计算：</p>
+<ol>
+<li>计算向量长度</li>
+<li>判断长度是否足够大</li>
+<li>用向量分量除以长度</li>
+</ol>
+<p>选择时应优先考虑：</p>
+<ul>
+<li>是否需要保留原向量</li>
+<li>是否需要返回值</li>
+<li>代码语义是否清晰</li>
+<li>当前操作的是变量还是属性</li>
+</ul>
+<p>不要为了没有实际依据的微小性能差异，牺牲代码可读性。</p>
+<hr>
+<h2>十三、实际案例对比</h2>
+<h3>案例一：保留目标距离</h3>
+<pre><code class="hljs language-csharp">Vector3 offset = target.position - transform.position;
+
+<span class="hljs-built_in">float</span> distance = offset.magnitude;
+Vector3 direction = offset.normalized;</code></pre><p>这里使用 <code>normalized</code> 更合适，因为：</p>
+<ul>
+<li><code>offset</code> 保留完整偏移信息</li>
+<li><code>distance</code> 表示距离</li>
+<li><code>direction</code> 表示方向</li>
+</ul>
+<h3>案例二：只需要移动方向</h3>
+<pre><code class="hljs language-csharp">Vector3 direction = target.position - transform.position;
+direction.Normalize();
+
+transform.position +=
+    direction * moveSpeed * Time.deltaTime;</code></pre><p>这里使用 <code>Normalize()</code> 更合适，因为后续不再需要原来的距离。</p>
+<h3>案例三：摄像机相对移动</h3>
+<pre><code class="hljs language-csharp">Vector3 cameraForward =
+    Vector3.ProjectOnPlane(
+        cameraTransform.forward,
+        Vector3.up
+    ).normalized;</code></pre><p>执行过程：</p>
+<pre><code class="hljs">摄像机前方向
+→ 投影到水平面
+→ 归一化
+→ 得到水平单位方向</code></pre><p>如果使用 <code>Normalize()</code>，需要先保存变量：</p>
+<pre><code class="hljs language-csharp">Vector3 cameraForward =
+    Vector3.ProjectOnPlane(
+        cameraTransform.forward,
+        Vector3.up
+    );
+
+cameraForward.Normalize();</code></pre><p>两种写法都正确，但 <code>.normalized</code> 更适合链式表达式。</p>
+<hr>
+<h2>十四、为什么是 <code>.normalized</code>，不是 <code>.Normalized()</code></h2>
+<p>Unity 的 API 中：</p>
+<pre><code class="hljs language-csharp">normalized</code></pre><p>是属性，因此没有括号。</p>
+<pre><code class="hljs language-csharp">Normalize()</code></pre><p>是方法，因此带有括号。</p>
+<p>它们不是同一个成员的两种拼写形式，而是两个不同的 API：</p>
+<pre><code class="hljs language-csharp"><span class="hljs-comment">// 属性：返回一个新向量</span>
+Vector3 result = dir.normalized;
+
+<span class="hljs-comment">// 方法：修改当前向量</span>
+dir.Normalize();</code></pre><p>下面这些写法都不存在：</p>
+<pre><code class="hljs language-csharp">dir.Normalized();
+dir.normalize();
+dir.normalized();</code></pre><p>正确形式只有：</p>
+<pre><code class="hljs language-csharp">dir.normalized
+dir.Normalize()</code></pre><hr>
+<h2>十五、一句话记忆</h2>
+<pre><code class="hljs">normalized 有返回值，不修改原向量；
+Normalize() 没有返回值，直接修改当前向量。</code></pre><p>或者记成：</p>
+<pre><code class="hljs">normalized：拿到一个新的单位向量
+Normalize()：把自己变成单位向量</code></pre><hr>
+<h2>十六、最终示例</h2>
+<pre><code class="hljs language-csharp">Vector3 dir = <span class="hljs-keyword">new</span> Vector3(<span class="hljs-number">3f</span>, <span class="hljs-number">0f</span>, <span class="hljs-number">4f</span>);
+
+<span class="hljs-comment">// 写法一：返回一个新的单位向量，然后重新赋值</span>
+dir = dir.normalized;</code></pre><p>等价目的的写法：</p>
+<pre><code class="hljs language-csharp">Vector3 dir = <span class="hljs-keyword">new</span> Vector3(<span class="hljs-number">3f</span>, <span class="hljs-number">0f</span>, <span class="hljs-number">4f</span>);
+
+<span class="hljs-comment">// 写法二：直接修改 dir 自身</span>
+dir.Normalize();</code></pre><p>如果只看最终的 <code>dir</code>，两种写法通常会得到相同结果：</p>
+<pre><code class="hljs">(0.6, 0, 0.8)</code></pre><p>但语义不同：</p>
+<pre><code class="hljs">dir = dir.normalized;
+先获得新值，再赋值给 dir
+
+dir.Normalize();
+直接让 dir 修改自身</code></pre></div>
+    </article>
+    </main>
+  </div>
+  
+</body>
+</html>

@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <link rel="icon" type="image/x-icon" href="/favicon.ico?v=2">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>12_模版方法模式</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/vendor/highlight/github.min.css">
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div style="width:133px; height:49px; display:flex; align-items:center; justify-content:center;">
+         <img class="head-icon" src="/unity-logo.png" alt="Unity">                   
+      </div>
+      <a class="brand" href="/">Tina的博客</a>
+      <nav class="menu">
+      <a class="" href="/">全部</a>
+      <a class="" href="/category/3D%E6%95%B0%E5%AD%A6%E5%9F%BA%E7%A1%80">3D数学基础</a>
+<a class="" href="/category/%E7%83%AD%E6%9B%B4%E6%96%B0">热更新</a>
+<a class="active" href="/category/%E8%AE%BE%E8%AE%A1%E6%A8%A1%E5%BC%8F">设计模式</a>
+<a class="" href="/category/%E7%AE%97%E6%B3%95">算法</a>
+<a class="" href="/category/%E7%BD%91%E7%BB%9C">网络</a>
+<a class="" href="/category/%E5%B0%8F%E7%9A%84%E6%96%B9%E6%B3%95%E5%A4%87%E5%BF%98%E5%BD%95">小的方法备忘录</a>
+<a class="" href="/category/%E5%B0%8F%E6%8A%80%E8%83%BD">小技能</a>
+<a class="" href="/category/%E6%80%A7%E8%83%BD%E4%BC%98%E5%8C%96">性能优化</a>
+<a class="" href="/category/AVG%E6%B8%B8%E6%88%8F">AVG游戏</a>
+<a class="" href="/category/C%23%E6%AF%8F%E6%97%A5%E7%BB%83%E4%B9%A0%E9%A2%98">C#每日练习题</a>
+<a class="" href="/category/img">img</a>
+<a class="" href="/category/RGP_%E5%A1%9E%E5%B0%94%E8%BE%BE">RGP_塞尔达</a>
+    </nav>
+    </header>
+    <main>
+      <a class="back" href="/category/%E8%AE%BE%E8%AE%A1%E6%A8%A1%E5%BC%8F">← 设计模式</a>
+    <article class="post">
+      <p class="meta">2026-08-16</p>
+      <h1>12_模版方法模式</h1>
+      <div class="markdown"><p>模版方式模式（Template Method Pattern）是一种行为型设计模式，它定义了一个算法的框架，将某些步骤延迟到子类中。通过这种方式，子类可以在不改变算法结构的前提下重新定义算法的某些步骤。</p>
+<p>优点：代码复用、灵活扩展、易于维护</p>
+<p>缺点：增加代码复杂性、类层次结构耦合性强、难以应对高灵活性需求、继承的局限性、违反开闭原则</p>
+<h3>模版方法模式的核心概念：</h3>
+<p>模版方法模式的核心是一个模版方法，它是一个算法的框架，定义了一系列步骤。在基类中实现规模版方法，并在其中调用一组抽象方法或者具体方法。子类可以实现这些抽象方法，以便自定义算法的某些步骤。</p>
+<p>在这种模式中，基类通常包含：</p>
+<ol>
+<li>**模版方法：**封装算法的步骤，定义算法的整体结构。在模版方法中调用不同的步骤，而这些步骤由子类实现或扩展。</li>
+<li>**抽象方法：**声明但不实现的步骤，子类必须实现这些方法，以提供特定的行为。</li>
+<li>**具体方法：**基类中可以包含一些具体实现的方法，这些方法可以直接被子类使用</li>
+</ol>
+<h4>适用场景：</h4>
+<p>游戏中的关卡生成、AI行为、UI绘制流程</p>
+<h4>示例：</h4>
+<p>假设我们在开发一个不同敌人行为的游戏，每种敌人都有相似的生命周期（如出生、执行行为、死亡），但行为的细节有所不同。</p>
+<p><strong>Step1：定义基类，包括模版方法</strong></p>
+<pre><code class="hljs language-csharp"><span class="hljs-keyword">public</span> <span class="hljs-keyword">abstract</span> <span class="hljs-keyword">class</span> <span class="hljs-title">Enemy</span>
+{
+    <span class="hljs-comment">// 模板方法定义了算法的骨架</span>
+    <span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-keyword">void</span> <span class="hljs-title">PerformActions</span>()</span>
+    {
+        Spawn();
+        Act();
+        Die();
+    }
+
+    <span class="hljs-comment">// 具体方法：敌人生成</span>
+    <span class="hljs-function"><span class="hljs-keyword">protected</span> <span class="hljs-keyword">virtual</span> <span class="hljs-keyword">void</span> <span class="hljs-title">Spawn</span>()</span>
+    {
+        Debug.Log(<span class="hljs-string">&quot;Enemy spawns&quot;</span>);
+    }
+
+    <span class="hljs-comment">// 抽象方法：每个敌人的具体行为</span>
+    <span class="hljs-function"><span class="hljs-keyword">protected</span> <span class="hljs-keyword">abstract</span> <span class="hljs-keyword">void</span> <span class="hljs-title">Act</span>()</span>;
+
+    <span class="hljs-comment">// 具体方法：敌人死亡</span>
+    <span class="hljs-function"><span class="hljs-keyword">protected</span> <span class="hljs-keyword">virtual</span> <span class="hljs-keyword">void</span> <span class="hljs-title">Die</span>()</span>
+    {
+        Debug.Log(<span class="hljs-string">&quot;Enemy dies&quot;</span>);
+    }
+}
+</code></pre><p><strong>Step2 ：定义子类，实现具体行为</strong></p>
+<p>每种敌人可以继承Enemy类，并定义它们的具体行为（即Act方法）。例如，创建近战敌人和远程敌人两种类型。</p>
+<pre><code class="hljs language-csharp"><span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title">MeleeEnemy</span> : <span class="hljs-title">Enemy</span>
+{
+    <span class="hljs-function"><span class="hljs-keyword">protected</span> <span class="hljs-keyword">override</span> <span class="hljs-keyword">void</span> <span class="hljs-title">Act</span>()</span>
+    {
+        Debug.Log(<span class="hljs-string">&quot;Melee enemy attacks in close range&quot;</span>);
+        <span class="hljs-comment">// 近战攻击逻辑</span>
+    }
+}
+
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title">RangedEnemy</span> : <span class="hljs-title">Enemy</span>
+{
+    <span class="hljs-function"><span class="hljs-keyword">protected</span> <span class="hljs-keyword">override</span> <span class="hljs-keyword">void</span> <span class="hljs-title">Act</span>()</span>
+    {
+        Debug.Log(<span class="hljs-string">&quot;Ranged enemy attacks from a distance&quot;</span>);
+        <span class="hljs-comment">// 远程攻击逻辑</span>
+    }
+}
+</code></pre><p><strong>Step3 ：在游戏中使用模版发放</strong></p>
+<p>创建Enemy的实例并调用PerformActions(),每种敌人会按照相同的步骤执行生命周期，但Act方法的具体实现由各个子类决定。</p>
+<pre><code class="hljs language-csharp"><span class="hljs-function"><span class="hljs-keyword">void</span> <span class="hljs-title">Start</span>()</span>
+{
+    Enemy meleeEnemy = <span class="hljs-keyword">new</span> MeleeEnemy();
+    meleeEnemy.PerformActions();
+
+    Enemy rangedEnemy = <span class="hljs-keyword">new</span> RangedEnemy();
+    rangedEnemy.PerformActions();
+}
+</code></pre></div>
+    </article>
+    </main>
+  </div>
+  
+</body>
+</html>

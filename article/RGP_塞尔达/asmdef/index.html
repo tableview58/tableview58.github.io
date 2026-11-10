@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <link rel="icon" type="image/x-icon" href="/favicon.ico?v=2">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>asmdef</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/vendor/highlight/github.min.css">
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div style="width:133px; height:49px; display:flex; align-items:center; justify-content:center;">
+         <img class="head-icon" src="/unity-logo.png" alt="Unity">                   
+      </div>
+      <a class="brand" href="/">Tina的博客</a>
+      <nav class="menu">
+      <a class="" href="/">全部</a>
+      <a class="" href="/category/3D%E6%95%B0%E5%AD%A6%E5%9F%BA%E7%A1%80">3D数学基础</a>
+<a class="" href="/category/%E7%83%AD%E6%9B%B4%E6%96%B0">热更新</a>
+<a class="" href="/category/%E8%AE%BE%E8%AE%A1%E6%A8%A1%E5%BC%8F">设计模式</a>
+<a class="" href="/category/%E7%AE%97%E6%B3%95">算法</a>
+<a class="" href="/category/%E7%BD%91%E7%BB%9C">网络</a>
+<a class="" href="/category/%E5%B0%8F%E7%9A%84%E6%96%B9%E6%B3%95%E5%A4%87%E5%BF%98%E5%BD%95">小的方法备忘录</a>
+<a class="" href="/category/%E5%B0%8F%E6%8A%80%E8%83%BD">小技能</a>
+<a class="" href="/category/%E6%80%A7%E8%83%BD%E4%BC%98%E5%8C%96">性能优化</a>
+<a class="" href="/category/AVG%E6%B8%B8%E6%88%8F">AVG游戏</a>
+<a class="" href="/category/C%23%E6%AF%8F%E6%97%A5%E7%BB%83%E4%B9%A0%E9%A2%98">C#每日练习题</a>
+<a class="" href="/category/img">img</a>
+<a class="active" href="/category/RGP_%E5%A1%9E%E5%B0%94%E8%BE%BE">RGP_塞尔达</a>
+    </nav>
+    </header>
+    <main>
+      <a class="back" href="/category/RGP_%E5%A1%9E%E5%B0%94%E8%BE%BE">← RGP_塞尔达</a>
+    <article class="post">
+      <p class="meta">2026-08-16</p>
+      <h1>asmdef</h1>
+      <div class="markdown"><h1>HybridCLR热更，根上就是asmdef</h1>
+<h3>1.理解：C# 编译流程在 Unity 里发生了什么</h3>
+<p><strong>没有 asmdef 时</strong>：</p>
+<pre><code class="hljs">你写的所有 .cs 文件
+        ↓
+Unity 全部塞进一个叫 Assembly-CSharp.dll 的程序集
+        ↓
+游戏运行时加载这一个 dll</code></pre><p><strong>有 asmdef 时</strong>：</p>
+<pre><code class="hljs">Scripts/Core/*.cs        → Project.Core.dll
+Scripts/Network/*.cs     → Project.Network.dll
+Scripts/Systems/*.cs     → Project.Systems.dll
+Scripts/Gameplay/*.cs    → Project.Gameplay.dll
+Scripts/UI/*.cs          → Project.UI.dll</code></pre><p><strong>关键认知</strong>：一个 .dll 就是一个独立的&quot;代码包&quot;。dll 之间能不能互相调用，由 asmdef 的 References 决定。<strong>这跟你写 Java import、Python import 不是一个层级的东西——这是文件级的物理隔离</strong>。</p>
+<h3>2.动手实验</h3>
+<p>打开你的项目，做下面三个实验。<strong>不做实验，永远理解不了 asmdef</strong>。</p>
+<p><strong>实验1：观察 dll</strong></p>
+<pre><code class="hljs">1. Unity 编辑器跑一遍编译（写个空脚本触发）
+
+2. 资源管理器打开项目目录的 `Library/ScriptAssemblies/` 文件夹
+
+3. 你会看到：`Project.Core.dll`、`Project.Gameplay.dll`、`Project.UI.dll`...
+
+   (Unity版本：2022.3.62f3c1 目前发现在对应的文件夹生成对应脚本之后`Project.yyy.dll`)
+
+4. **每个 asmdef 对应一个独立 dll 文件**——这就是 asmdef 的本质</code></pre><p><strong>实验2：感受编译速度差异</strong></p>
+<ol>
+<li>在 <code>Scripts/Core/</code> 下写一个空脚本，保存，看 Unity 右下角编译条</li>
+<li>在 <code>Scripts/UI/</code> 下写一个空脚本，保存，看编译条</li>
+<li>现在故意写错一行（比如<code>pubblic class</code>），保存</li>
+<li>错误只在改的那个文件所在的 asmdef 里出现——<strong>其他 asmdef 不受牵连，继续工作</strong></li>
+</ol>
+<p><strong>实验3：感受依赖墙</strong></p>
+<p>在 <code>Scripts/Core/</code> 下创建：</p>
+<p>csharp</p>
+<pre><code class="hljs language-csharp"><span class="hljs-keyword">namespace</span> <span class="hljs-title">Project.Core</span>
+{
+    <span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title">TestCore</span>
+    {
+        <span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-built_in">string</span> <span class="hljs-title">GetMessage</span>()</span> =&gt; <span class="hljs-string">&quot;Hello from Core&quot;</span>;
+    }
+}</code></pre><p>在 <code>Scripts/UI/</code> 下创建：</p>
+<p>csharp</p>
+<pre><code class="hljs language-csharp"><span class="hljs-keyword">using</span> Project.Core;  <span class="hljs-comment">// ← UI 依赖 Core，OK</span>
+
+<span class="hljs-keyword">namespace</span> <span class="hljs-title">Project.UI</span>
+{
+    <span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title">TestUI</span>
+    {
+        <span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-keyword">void</span> <span class="hljs-title">Show</span>()</span>
+        {
+            <span class="hljs-keyword">var</span> core = <span class="hljs-keyword">new</span> TestCore();   <span class="hljs-comment">// ✅ 编译通过</span>
+            UnityEngine.Debug.Log(core.GetMessage());
+        }
+    }
+}</code></pre><p>现在<strong>反过来</strong>，在 <code>Scripts/Core/</code> 下写：</p>
+<p>csharp</p>
+<pre><code class="hljs language-csharp"><span class="hljs-keyword">using</span> Project.UI;  <span class="hljs-comment">// ← Core 想引用 UI</span>
+
+<span class="hljs-keyword">namespace</span> <span class="hljs-title">Project.Core</span>
+{
+    <span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title">BadCore</span>
+    {
+        <span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-keyword">void</span> <span class="hljs-title">DoSomething</span>()</span>
+        {
+            <span class="hljs-keyword">var</span> ui = <span class="hljs-keyword">new</span> TestUI();  <span class="hljs-comment">// ❌ 编译报错</span>
+        }
+    }
+}</code></pre><p>报错信息会是：<code>The type or namespace name &#39;UI&#39; does not exist in the namespace &#39;Project&#39;</code></p>
+<p><strong>这就是依赖墙</strong>——编译器拒绝你写出&quot;底层模块依赖上层模块&quot;的代码。这是架构的物理保证，比 code review 靠谱100倍。</p>
+</div>
+    </article>
+    </main>
+  </div>
+  
+</body>
+</html>

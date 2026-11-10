@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <link rel="icon" type="image/x-icon" href="/favicon.ico?v=2">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>睁开眼睛的效果</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/vendor/highlight/github.min.css">
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div style="width:133px; height:49px; display:flex; align-items:center; justify-content:center;">
+         <img class="head-icon" src="/unity-logo.png" alt="Unity">                   
+      </div>
+      <a class="brand" href="/">Tina的博客</a>
+      <nav class="menu">
+      <a class="" href="/">全部</a>
+      <a class="" href="/category/3D%E6%95%B0%E5%AD%A6%E5%9F%BA%E7%A1%80">3D数学基础</a>
+<a class="" href="/category/%E7%83%AD%E6%9B%B4%E6%96%B0">热更新</a>
+<a class="" href="/category/%E8%AE%BE%E8%AE%A1%E6%A8%A1%E5%BC%8F">设计模式</a>
+<a class="" href="/category/%E7%AE%97%E6%B3%95">算法</a>
+<a class="" href="/category/%E7%BD%91%E7%BB%9C">网络</a>
+<a class="" href="/category/%E5%B0%8F%E7%9A%84%E6%96%B9%E6%B3%95%E5%A4%87%E5%BF%98%E5%BD%95">小的方法备忘录</a>
+<a class="active" href="/category/%E5%B0%8F%E6%8A%80%E8%83%BD">小技能</a>
+<a class="" href="/category/%E6%80%A7%E8%83%BD%E4%BC%98%E5%8C%96">性能优化</a>
+<a class="" href="/category/AVG%E6%B8%B8%E6%88%8F">AVG游戏</a>
+<a class="" href="/category/C%23%E6%AF%8F%E6%97%A5%E7%BB%83%E4%B9%A0%E9%A2%98">C#每日练习题</a>
+<a class="" href="/category/img">img</a>
+<a class="" href="/category/RGP_%E5%A1%9E%E5%B0%94%E8%BE%BE">RGP_塞尔达</a>
+    </nav>
+    </header>
+    <main>
+      <a class="back" href="/category/%E5%B0%8F%E6%8A%80%E8%83%BD">← 小技能</a>
+    <article class="post">
+      <p class="meta">2026-08-16</p>
+      <h1>睁开眼睛的效果</h1>
+      <div class="markdown"><h1>全屏幕睁开眼睛的效果</h1>
+<p>三段式节奏（预眨眼 → 停顿 → 正式睁开）</p>
+<h4>Shader:</h4>
+<pre><code class="hljs">
+Shader &quot;UI/EyeOpen&quot;
+{
+    Properties
+    {
+        _Color      (&quot;Eyelid Color&quot;, Color) = (0,0,0,1)
+        _Openness   (&quot;Openness&quot;, Range(0,1)) = 0
+        _EyePower   (&quot;Eye Shape Power&quot;, Range(0.3, 3)) = 1.0
+        _Softness   (&quot;Edge Softness&quot;, Range(0.001, 0.05)) = 0.008
+        _TopBias    (&quot;Top Eyelid Bias&quot;, Range(0.5, 1.5)) = 1.0
+        _BottomBias (&quot;Bottom Eyelid Bias&quot;, Range(0.5, 1.5)) = 1.0
+        _EyeCenterY (&quot;Eye Center Y&quot;, Range(0.3, 0.7)) = 0.5
+
+        // UI 必须的 stencil 参数
+        _StencilComp      (&quot;Stencil Comparison&quot;, Float) = 8
+        _Stencil          (&quot;Stencil ID&quot;, Float) = 0
+        _StencilOp        (&quot;Stencil Operation&quot;, Float) = 0
+        _StencilWriteMask (&quot;Stencil Write Mask&quot;, Float) = 255
+        _StencilReadMask  (&quot;Stencil Read Mask&quot;, Float) = 255
+        _ColorMask        (&quot;Color Mask&quot;, Float) = 15
+    }
+
+    SubShader
+    {
+        Tags
+        {
+            &quot;Queue&quot;=&quot;Transparent&quot;
+            &quot;IgnoreProjector&quot;=&quot;True&quot;
+            &quot;RenderType&quot;=&quot;Transparent&quot;
+            &quot;PreviewType&quot;=&quot;Plane&quot;
+            &quot;CanUseSpriteAtlas&quot;=&quot;True&quot;
+        }
+
+        Stencil
+        {
+            Ref [_Stencil]
+            Comp [_StencilComp]
+            Pass [_StencilOp]
+            ReadMask [_StencilReadMask]
+            WriteMask [_StencilWriteMask]
+        }
+
+        Cull Off
+        Lighting Off
+        ZWrite Off
+        ZTest [unity_GUIZTestMode]
+        Blend SrcAlpha OneMinusSrcAlpha
+        ColorMask [_ColorMask]
+
+        Pass
+        {
+            Name &quot;Default&quot;
+            CGPROGRAM
+            #pragma vertex   vert
+            #pragma fragment frag
+            #include &quot;UnityCG.cginc&quot;
+
+            struct appdata { float4 vertex:POSITION; float2 uv:TEXCOORD0; float4 color:COLOR; };
+            struct v2f     { float4 vertex:SV_POSITION; float2 uv:TEXCOORD0; float4 color:COLOR; };
+
+            fixed4 _Color;
+            float  _Openness, _EyePower, _Softness, _TopBias, _BottomBias, _EyeCenterY;
+
+            v2f vert(appdata v)
+            {
+                v2f o;
+                o.vertex = UnityObjectToClipPos(v.vertex);
+                o.uv     = v.uv;
+                o.color  = v.color;
+                return o;
+            }
+
+            fixed4 frag(v2f i) : SV_Target
+            {
+    float x = i.uv.x * 2.0 - 1.0;
+    float y = i.uv.y - _EyeCenterY;
+
+    float shape = pow(saturate(1.0 - x * x), _EyePower);
+    float topOpen    = _Openness * shape * _TopBias    * 0.5;
+    float bottomOpen = _Openness * shape * _BottomBias * 0.5;
+
+    float d = (y &gt; 0) ? (y - topOpen) : (-y - bottomOpen);
+    float alpha = smoothstep(-_Softness, _Softness, d);
+
+    // 关键：输出时整体乘 alpha，并用 premultiplied-style 保证开口完全透明
+    fixed4 col = _Color;
+    col.a *= alpha * i.color.a;
+
+    // 如果 alpha 非常小，直接 discard，避免任何残留
+    if (col.a &lt; 0.01) discard;
+
+    return col;
+}
+            ENDCG
+        }
+    }
+}</code></pre><h4>场景搭建</h4>
+<ol>
+<li><strong>创建 Canvas</strong>：Render Mode 设为 <code>Screen Space - Overlay</code>（或 Camera，根据项目需求）。</li>
+<li><strong>Canvas 下创建一个 Image</strong>：命名 <code>EyeMask</code>，RectTransform 设为全屏拉伸（Anchor Min = 0,0，Anchor Max = 1,1，Offset 全 0）。</li>
+<li><strong>创建材质</strong>：右键 shader → Create → Material，命名 <code>EyeOpenMat</code>，把 Image 的 Source Image 清空（或给个纯白），把 Material 字段拖入 <code>EyeOpenMat</code>。</li>
+<li><strong>建议把 Sort Order 设高</strong>：让这个 Canvas 始终在所有 UI 之上。</li>
+</ol>
+<p>拖动 <code>_Openness</code> 滑块从 0 到 1，应该能看到眼睛逐渐睁开的效果。</p>
+<h4>C# 控制脚本</h4>
+<pre><code class="hljs language-c#"><span class="hljs-keyword">using</span> UnityEngine;
+<span class="hljs-keyword">using</span> UnityEngine.UI;
+<span class="hljs-keyword">using</span> System.Collections;
+
+[<span class="hljs-meta">RequireComponent(typeof(Image))</span>]
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title">EyeOpenShaderController</span>:<span class="hljs-title">MonoBehaviour</span>
+{
+  <span class="hljs-comment">//=========时间控制参数=========</span>
+  [<span class="hljs-meta">Header(<span class="hljs-string">&quot;Timing&quot;</span>)</span>]
+  [<span class="hljs-meta">SerializeField</span>] <span class="hljs-keyword">private</span> <span class="hljs-built_in">float</span> delayBeforeStart = <span class="hljs-number">0.3f</span>; <span class="hljs-comment">//等待多少秒才开始播放睁眼动画</span>
+  [<span class="hljs-meta">SerializeField</span>] <span class="hljs-keyword">private</span> <span class="hljs-built_in">float</span> openDuration = <span class="hljs-number">1.8f</span>;  <span class="hljs-comment">//主睁眼动作的总持续时间（秒）</span>
+  [<span class="hljs-meta">SerializeField</span>] <span class="hljs-keyword">private</span> AnimationCurve openCurve = <span class="hljs-keyword">new</span> AnimationCurve(<span class="hljs-keyword">new</span> Keyframe(<span class="hljs-number">0</span>,<span class="hljs-number">0</span>,<span class="hljs-number">0</span>,<span class="hljs-number">0</span>), <span class="hljs-keyword">new</span> Keyframe(<span class="hljs-number">1</span>,<span class="hljs-number">1</span>,<span class="hljs-number">0</span>,<span class="hljs-number">0</span>));
+  
+  <span class="hljs-comment">//=========真实感参数（模拟人眼刚苏醒时的抖动）=========</span>
+  [<span class="hljs-meta">Header(<span class="hljs-string">&quot;Realism&quot;</span>)</span>]
+  <span class="hljs-comment">//是否在正式睁眼之前，先做一次“挣扎着睁眼又闭上”的小动作</span>
+  [<span class="hljs-meta">SerializeField</span>] <span class="hljs-keyword">private</span> <span class="hljs-built_in">bool</span> useBlinkBefore = <span class="hljs-literal">true</span>;  
+  <span class="hljs-comment">//预眨眼时，眼睛最多睁眼的程度（0=完成闭，1=完全睁）</span>
+  [<span class="hljs-meta">SerializeField</span>] <span class="hljs-keyword">private</span> <span class="hljs-built_in">float</span> blinkOpenAmount = <span class="hljs-number">0.25f</span>;
+  <span class="hljs-comment">//预眨眼动作睁开所花费的时间（秒）</span>
+  [<span class="hljs-meta">SerializeField</span>] <span class="hljs-keyword">private</span> <span class="hljs-built_in">float</span> blinkDuration = <span class="hljs-number">0.12f</span>;
+  <span class="hljs-comment">//预眨眼后，正式睁眼前的停顿时间（秒）</span>
+  [<span class="hljs-meta">SerializeField</span>] <span class="hljs-keyword">private</span> <span class="hljs-built_in">float</span> pauseAfterBlink = <span class="hljs-number">0.15f</span>;
+  
+  <span class="hljs-comment">//=========结束行为参数=========</span>
+  [<span class="hljs-meta">Header<span class="hljs-string">&quot;Finish]
+  //动画播放完毕后，是否自动禁用该对象（用于释放性能、不再遮挡视图）
+  [SerializeField] private bool disableAfter = true;
+   
+   private Image _image;
+   private Material _mat;
+   //睁眼程度
+   private static readonly int OpennessID = Shader.PropertyToID(&quot;</span>_Openness<span class="hljs-string">&quot;);
+   
+   void Awake()
+   {
+     _image = GetComponent&lt;Image&gt;();
+     _mat = new Material(_image.material);
+     
+     //初始化：设置睁眼程度为0（完全闭眼）
+     _mat.SetFloat(OpennessID, 0f);
+   }
+   
+   void Start()
+   {
+     //协程启动开始播放睁眼的效果
+     StartCoroutine(Play());
+   }
+   
+   //物体销毁时清理动态创建的材质，防止内存泄漏
+   void OnDestroy(){if(_mat)Destroy(_mat);}
+   
+   //主播放协程：依次执行“预眨眼 &gt; 停顿 &gt; 正式睁眼 &gt; 结束处理”
+   IEnumerator Play()
+   {
+     //第一步：延迟一段时间再开始
+     yield return new WaitForSeconds(delayBeforeStart);
+     
+     //第二步：先微微睁眼再闭上，模拟“挣扎着要睁眼”的真实感
+     if(useBlinkBefore)
+     {
+       //从全闭缓慢睁到blinkOpenAmount
+       yield return Lerp(0f, blinkOpenAmount, blinkDuration);
+       //再闭回去
+       yield return Lerp(blinkOpenAmount, 0f, blinkDuration * 0.8f);
+       //停顿片刻
+       yield return new WaitForSeconds(pauseAfterBlink);
+     }
+     
+     //第三步：正式的睁眼动作，按openCurve 曲线从0插值到1
+     float t = 0f;
+     while(t &lt; openDuration)
+     {
+       //累计经过的时间
+       t += Time.deltaTime;
+       //根据曲线求得当前
+       float p = openCurve.Evaluate(t / openDuration);
+       _mat.SetFloat(OpennessID, p);
+       yield return null;
+     }
+     //保险起见，结束时强制设为完全睁开
+    _mat.SetFloat(OpennessID, 1f);
+     
+     //第四步：结束处理
+     _image.raycastTarget = false;
+     //如果开启了disableafter，就把自己禁用掉
+     if(disableAfter)
+     {
+       gameObject.SetActive(false);
+     }
+   }
+   
+   //通用的线性插值协程:在dur秒内，把_Openness 从from 平滑过渡到to
+   IEnumerator Lerp(float from, float to, float dur)
+   {
+     float t = 0f;
+     while(t &lt; dur)
+     {
+       t += Time.deltaTime;
+       //按比例计算中间值
+       _mat.SetFloat(OpennessID, Mathf.Lerp(from, to, t / dur));
+       yield return null;
+     }
+     //收尾时精确设置到目标值，避免浮点误差
+     _mat.SetFloat(OpennessID, to);
+   }
+   
+   //眯眼协程：从当前睁眼程度 &gt; 眯到target &gt; 再恢复到完全睁开
+   IEnumerator BlinkCoroutine(float target, float duration)
+   {
+     //读取当前睁眼程度
+     float curren = _mat.GetFloat(OpennessID);
+     //眯下去
+     yield return Lerp(current, target, duration);
+     //再睁开
+     yield return Lerp(target, 1f, duration);
+   }
+   
+  
+}</span></span></code></pre></div>
+    </article>
+    </main>
+  </div>
+  
+</body>
+</html>

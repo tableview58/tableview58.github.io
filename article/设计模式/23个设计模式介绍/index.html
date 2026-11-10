@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <link rel="icon" type="image/x-icon" href="/favicon.ico?v=2">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>23个设计模式介绍</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/vendor/highlight/github.min.css">
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div style="width:133px; height:49px; display:flex; align-items:center; justify-content:center;">
+         <img class="head-icon" src="/unity-logo.png" alt="Unity">                   
+      </div>
+      <a class="brand" href="/">Tina的博客</a>
+      <nav class="menu">
+      <a class="" href="/">全部</a>
+      <a class="" href="/category/3D%E6%95%B0%E5%AD%A6%E5%9F%BA%E7%A1%80">3D数学基础</a>
+<a class="" href="/category/%E7%83%AD%E6%9B%B4%E6%96%B0">热更新</a>
+<a class="active" href="/category/%E8%AE%BE%E8%AE%A1%E6%A8%A1%E5%BC%8F">设计模式</a>
+<a class="" href="/category/%E7%AE%97%E6%B3%95">算法</a>
+<a class="" href="/category/%E7%BD%91%E7%BB%9C">网络</a>
+<a class="" href="/category/%E5%B0%8F%E7%9A%84%E6%96%B9%E6%B3%95%E5%A4%87%E5%BF%98%E5%BD%95">小的方法备忘录</a>
+<a class="" href="/category/%E5%B0%8F%E6%8A%80%E8%83%BD">小技能</a>
+<a class="" href="/category/%E6%80%A7%E8%83%BD%E4%BC%98%E5%8C%96">性能优化</a>
+<a class="" href="/category/AVG%E6%B8%B8%E6%88%8F">AVG游戏</a>
+<a class="" href="/category/C%23%E6%AF%8F%E6%97%A5%E7%BB%83%E4%B9%A0%E9%A2%98">C#每日练习题</a>
+<a class="" href="/category/img">img</a>
+<a class="" href="/category/RGP_%E5%A1%9E%E5%B0%94%E8%BE%BE">RGP_塞尔达</a>
+    </nav>
+    </header>
+    <main>
+      <a class="back" href="/category/%E8%AE%BE%E8%AE%A1%E6%A8%A1%E5%BC%8F">← 设计模式</a>
+    <article class="post">
+      <p class="meta">2026-08-16</p>
+      <h1>23个设计模式介绍</h1>
+      <div class="markdown"><h3>1. <strong>单例模式 (Singleton)</strong></h3>
+<ul>
+<li><strong>用途</strong>：确保一个类只有一个实例，并提供一个全局访问点。</li>
+<li><strong>优点</strong>：节省资源，保证全局唯一实例，避免重复创建。</li>
+<li><strong>缺点</strong>：可能引入不必要的全局状态，降低可测试性。</li>
+<li><strong>使用场景</strong>：游戏的全局管理器（如游戏设置、声音管理器）等需要唯一实例的对象。</li>
+</ul>
+<h3>2. <strong>工厂模式 (Factory)</strong></h3>
+<ul>
+<li><strong>用途</strong>：定义创建对象的接口，让子类决定实例化哪个类。</li>
+<li><strong>优点</strong>：使代码更具可扩展性，易于更改和维护。</li>
+<li><strong>缺点</strong>：增加了额外的类，可能带来复杂性。</li>
+<li><strong>使用场景</strong>：生成不同类型的敌人、武器或其他游戏对象。</li>
+</ul>
+<h3>3. <strong>策略模式 (Strategy)</strong></h3>
+<ul>
+<li><strong>用途</strong>：定义一系列算法，将算法封装起来使其可以互换。</li>
+<li><strong>优点</strong>：算法之间可以灵活切换，符合开闭原则。</li>
+<li><strong>缺点</strong>：可能会产生大量策略类，增加维护难度。</li>
+<li><strong>使用场景</strong>：用于角色的不同AI策略或攻击模式。</li>
+</ul>
+<h3>4. <strong>状态模式 (State)</strong></h3>
+<ul>
+<li><strong>用途</strong>：允许对象在内部状态改变时改变其行为。</li>
+<li><strong>优点</strong>：便于状态切换，简化状态管理逻辑。</li>
+<li><strong>缺点</strong>：增加了类的数量。</li>
+<li><strong>使用场景</strong>：角色的不同状态（如站立、行走、跳跃等）管理。</li>
+</ul>
+<h3>5. <strong>观察者模式 (Observer)</strong></h3>
+<ul>
+<li><strong>用途</strong>：定义对象间的一对多依赖，当一个对象改变时通知依赖对象。</li>
+<li><strong>优点</strong>：解耦观察者和被观察者，支持事件驱动。</li>
+<li><strong>缺点</strong>：容易导致性能问题，调试困难。</li>
+<li><strong>使用场景</strong>：游戏事件系统（如UI更新、玩家状态改变等）。</li>
+</ul>
+<h3>6. <strong>组件模式 (Component)</strong></h3>
+<ul>
+<li><strong>用途</strong>：通过组合代替继承，使得对象具有灵活行为。</li>
+<li><strong>优点</strong>：灵活性高，符合组合优于继承原则。</li>
+<li><strong>缺点</strong>：需要管理组件间的依赖关系。</li>
+<li><strong>使用场景</strong>：Unity引擎的组件系统（如渲染、物理等）。</li>
+</ul>
+<h3>7. <strong>原型模式 (Prototype)</strong></h3>
+<ul>
+<li><strong>用途</strong>：通过克隆创建对象而不是通过实例化。</li>
+<li><strong>优点</strong>：快速创建相似对象，减少内存使用。</li>
+<li><strong>缺点</strong>：深拷贝和浅拷贝的管理可能增加复杂性。</li>
+<li><strong>使用场景</strong>：创建敌人、道具等大量相似对象。</li>
+</ul>
+<h3>8. <strong>命令模式 (Command)</strong></h3>
+<ul>
+<li><strong>用途</strong>：将请求封装成对象，便于参数化与撤销。</li>
+<li><strong>优点</strong>：解耦请求发送者和接收者，支持撤销。</li>
+<li><strong>缺点</strong>：引入大量命令类，增加复杂性。</li>
+<li><strong>使用场景</strong>：实现输入处理和撤销功能，如回退操作。</li>
+</ul>
+<h3>9. <strong>装饰者模式 (Decorator)</strong></h3>
+<ul>
+<li><strong>用途</strong>：动态地向对象添加新功能，不改变其结构。</li>
+<li><strong>优点</strong>：扩展功能而不改类定义，灵活性高。</li>
+<li><strong>缺点</strong>：装饰链过长会使得调试复杂。</li>
+<li><strong>使用场景</strong>：添加角色的特性（如装备的特效）。</li>
+</ul>
+<h3>10. <strong>享元模式 (Flyweight)</strong></h3>
+<ul>
+<li><strong>用途</strong>：共享相同对象以减少内存开销。</li>
+<li><strong>优点</strong>：减少内存使用，适合大量重复对象。</li>
+<li><strong>缺点</strong>：需要管理共享和非共享状态。</li>
+<li><strong>使用场景</strong>：生成大量重复对象（如粒子、树木）。</li>
+</ul>
+<h3>11. <strong>访问者模式 (Visitor)</strong></h3>
+<ul>
+<li><strong>用途</strong>：为对象结构中的元素定义新操作，不改变结构。</li>
+<li><strong>优点</strong>：新增操作无需修改对象结构，灵活。</li>
+<li><strong>缺点</strong>：当结构频繁变化时，维护困难。</li>
+<li><strong>使用场景</strong>：遍历场景中的对象并执行不同操作。</li>
+</ul>
+<h3>12. <strong>模板方法模式 (Template Method)</strong></h3>
+<ul>
+<li><strong>用途</strong>：定义算法框架，让子类实现具体步骤。</li>
+<li><strong>优点</strong>：便于重用和扩展，结构清晰。</li>
+<li><strong>缺点</strong>：依赖继承，可能导致类层级复杂。</li>
+<li><strong>使用场景</strong>：实现关卡生成或流程控制。</li>
+</ul>
+<h3>13. <strong>责任链模式 (Chain of Responsibility)</strong></h3>
+<ul>
+<li><strong>用途</strong>：使多个对象都有机会处理请求，形成链条传递。</li>
+<li><strong>优点</strong>：解耦请求发送者和处理者。</li>
+<li><strong>缺点</strong>：链路过长可能影响性能。</li>
+<li><strong>使用场景</strong>：处理事件流（如用户输入事件）。</li>
+</ul>
+<h3>14. <strong>中介者模式 (Mediator)</strong></h3>
+<ul>
+<li><strong>用途</strong>：通过中介者对象减少类间依赖关系。</li>
+<li><strong>优点</strong>：简化对象间的依赖，便于维护。</li>
+<li><strong>缺点</strong>：中介者本身可能变得复杂。</li>
+<li><strong>使用场景</strong>：多人游戏中协调玩家间交互。</li>
+</ul>
+<h3>15. <strong>构建者模式 (Builder)</strong></h3>
+<ul>
+<li><strong>用途</strong>：将复杂对象的构建过程与表示分离。</li>
+<li><strong>优点</strong>：构建流程清晰，便于扩展。</li>
+<li><strong>缺点</strong>：需要为每种复杂对象创建构建器。</li>
+<li><strong>使用场景</strong>：生成复杂的游戏对象或关卡。</li>
+</ul>
+<h3>16. <strong>抽象工厂模式 (Abstract Factory)</strong></h3>
+<ul>
+<li><strong>用途</strong>：提供创建相关或依赖对象的接口。</li>
+<li><strong>优点</strong>：适合创建系列对象，方便切换产品族。</li>
+<li><strong>缺点</strong>：扩展产品族较难。</li>
+<li><strong>使用场景</strong>：跨平台支持不同UI元素。</li>
+</ul>
+<h3>17. <strong>适配器模式 (Adapter)</strong></h3>
+<ul>
+<li><strong>用途</strong>：将不兼容的接口转换为客户期望的接口。</li>
+<li><strong>优点</strong>：接口兼容性好，代码复用性强。</li>
+<li><strong>缺点</strong>：引入额外的类增加了复杂性。</li>
+<li><strong>使用场景</strong>：与第三方库或平台的兼容。</li>
+</ul>
+<h3>18. <strong>桥接模式 (Bridge)</strong></h3>
+<ul>
+<li><strong>用途</strong>：将抽象部分与实现部分分离。</li>
+<li><strong>优点</strong>：解耦结构，便于扩展。</li>
+<li><strong>缺点</strong>：结构变得复杂。</li>
+<li><strong>使用场景</strong>：将武器和攻击方式分离并组合。</li>
+</ul>
+<h3>19. <strong>反向控制模式 (Inversion of Control)</strong></h3>
+<ul>
+<li><strong>用途</strong>：通过依赖注入管理对象依赖。</li>
+<li><strong>优点</strong>：增强灵活性，便于扩展和测试。</li>
+<li><strong>缺点</strong>：引入外部依赖，学习曲线较高。</li>
+<li><strong>使用场景</strong>：游戏中管理对象生命周期。</li>
+</ul>
+<h3>20. <strong>MVC模式 (Model-View-Controller)</strong></h3>
+<ul>
+<li><strong>用途</strong>：分离应用的模型、视图和控制逻辑。</li>
+<li><strong>优点</strong>：便于维护，清晰分离数据和逻辑。</li>
+<li><strong>缺点</strong>：多层交互可能导致复杂性增加。</li>
+<li><strong>使用场景</strong>：UI系统的设计和管理。</li>
+</ul>
+<h3>21. <strong>异步模式 (Asynchronous)</strong></h3>
+<ul>
+<li><strong>用途</strong>：非阻塞地执行任务，提升效率。</li>
+<li><strong>优点</strong>：减少阻塞等待，提升系统性能。</li>
+<li><strong>缺点</strong>：调试和同步控制更困难。</li>
+<li><strong>使用场景</strong>：异步加载资源、网络通信等。</li>
+</ul>
+<h3>22. <strong>代理模式 (Proxy)</strong></h3>
+<ul>
+<li><strong>用途</strong>：为其他对象提供代理，控制对象访问。</li>
+<li><strong>优点</strong>：可以增加访问控制，适合远程代理。</li>
+<li><strong>缺点</strong>：引入额外访问层可能影响性能。</li>
+<li><strong>使用场景</strong>：控制资源访问（如延迟加载）。</li>
+</ul>
+<h3>23. <strong>组合模式 (Composite)</strong></h3>
+<ul>
+<li><strong>用途</strong>：将对象组合成树形结构以表示部分-整体关系。</li>
+<li><strong>优点</strong>：便于构建复杂的对象结构。</li>
+<li><strong>缺点</strong>：结构层次复杂可能带来维护困难。</li>
+<li><strong>使用场景</strong>：场景管理（如父物体和子物体关系）。</li>
+</ul>
+</div>
+    </article>
+    </main>
+  </div>
+  
+</body>
+</html>

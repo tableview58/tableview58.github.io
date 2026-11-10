@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <link rel="icon" type="image/x-icon" href="/favicon.ico?v=2">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Day1</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/vendor/highlight/github.min.css">
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div style="width:133px; height:49px; display:flex; align-items:center; justify-content:center;">
+         <img class="head-icon" src="/unity-logo.png" alt="Unity">                   
+      </div>
+      <a class="brand" href="/">Tina的博客</a>
+      <nav class="menu">
+      <a class="" href="/">全部</a>
+      <a class="" href="/category/3D%E6%95%B0%E5%AD%A6%E5%9F%BA%E7%A1%80">3D数学基础</a>
+<a class="" href="/category/%E7%83%AD%E6%9B%B4%E6%96%B0">热更新</a>
+<a class="" href="/category/%E8%AE%BE%E8%AE%A1%E6%A8%A1%E5%BC%8F">设计模式</a>
+<a class="" href="/category/%E7%AE%97%E6%B3%95">算法</a>
+<a class="" href="/category/%E7%BD%91%E7%BB%9C">网络</a>
+<a class="" href="/category/%E5%B0%8F%E7%9A%84%E6%96%B9%E6%B3%95%E5%A4%87%E5%BF%98%E5%BD%95">小的方法备忘录</a>
+<a class="" href="/category/%E5%B0%8F%E6%8A%80%E8%83%BD">小技能</a>
+<a class="" href="/category/%E6%80%A7%E8%83%BD%E4%BC%98%E5%8C%96">性能优化</a>
+<a class="" href="/category/AVG%E6%B8%B8%E6%88%8F">AVG游戏</a>
+<a class="active" href="/category/C%23%E6%AF%8F%E6%97%A5%E7%BB%83%E4%B9%A0%E9%A2%98">C#每日练习题</a>
+<a class="" href="/category/img">img</a>
+<a class="" href="/category/RGP_%E5%A1%9E%E5%B0%94%E8%BE%BE">RGP_塞尔达</a>
+    </nav>
+    </header>
+    <main>
+      <a class="back" href="/category/C%23%E6%AF%8F%E6%97%A5%E7%BB%83%E4%B9%A0%E9%A2%98">← C#每日练习题</a>
+    <article class="post">
+      <p class="meta">2026-08-16</p>
+      <h1>Day1</h1>
+      <div class="markdown"><h3><strong>📘 C# 专项练习：数据类型与类型转换（Day 1）</strong></h3>
+<h4><strong>🕒 建议完成时间：45～60 分钟</strong></h4>
+<h4><strong>🎯 今日重点：</strong></h4>
+<ul>
+<li>值类型 vs 引用类型</li>
+<li>类型转换（隐式 / 显式 / Convert / Parse）</li>
+<li>装箱与拆箱</li>
+<li>字符串与数值的转换</li>
+<li>数组基础（声明与初始化）</li>
+</ul>
+<h2><strong>✅ 一、选择题（每题 1 分，共 15 分）</strong></h2>
+<p><strong>1.</strong> 以下哪个是 C# 中的值类型？</p>
+<p>A. string</p>
+<p>B. object</p>
+<p>C. int</p>
+<p>D. dynamic</p>
+<p><font color="red"> 答：C </font></p>
+<p><strong>2.</strong> 下列关于隐式类型转换的说法正确的是：</p>
+<p>A. double 可以自动转换为 int</p>
+<p>B. long 可以自动转换为 int</p>
+<p>C. int 可以自动转换为 double</p>
+<p>D. string 可以自动转换为 int</p>
+<p><font color="red">答：C  （int → double 是隐式转换；string 不能隐式转换为 int）</font></p>
+<p><strong>3.</strong> 关于装箱（Boxing）说法正确的是：</p>
+<p>A. 将值类型赋值给 object 是装箱</p>
+<p>B. 装箱过程是编译期行为</p>
+<p>C. 装箱不会创建新对象</p>
+<p>D. string 装箱为 object 会抛出异常</p>
+<p><font color="red">答：A (装箱是值类型 → object，过程创建堆对象)</font></p>
+<p><strong>4.</strong> 关于拆箱（Unboxing）下列语句中正确的是：</p>
+<p>A. int i = (int)&quot;123&quot;;</p>
+<p>B. int i = (int)obj; （obj 为 object 类型，存储一个 int）</p>
+<p>C. int i = Convert.ToInt32(obj); （obj = “123”）</p>
+<p>D. B 和 C 正确</p>
+<p><font color="red"> 答：D </font></p>
+<p><strong>5.</strong> 以下关于 Convert.ToInt32(&quot;abc&quot;) 的执行结果是：</p>
+<p>A. 返回 0</p>
+<p>B. 抛出 FormatException</p>
+<p>C. 返回 null</p>
+<p>D. 返回 -1</p>
+<p><font color="red">答：B</font></p>
+<p><strong>6.</strong> 下列哪个类型不属于 C# 的数值类型？</p>
+<p>A. decimal</p>
+<p>B. float</p>
+<p>C. char</p>
+<p>D. double</p>
+<p><font color="red"> 答：C </font></p>
+<p><strong>7.</strong> 以下代码的输出结果为：</p>
+<pre><code class="hljs">int x = 5;
+double y = x;
+Console.WriteLine(y);</code></pre><p>A. 编译错误</p>
+<p>B. 5</p>
+<p>C. 5.0</p>
+<p>D. 抛出异常</p>
+<p><font color="red"> 答：C </font></p>
+<p><strong>8.</strong> 以下声明哪个数组是合法的：</p>
+<p>A. int[] a = new int[5];</p>
+<p>B. int a[] = int[5];</p>
+<p>C. int a = new int[5];</p>
+<p>D. array<int> a = new array<int>(5);</p>
+<p><font color="red"> 答：A </font></p>
+<p><strong>9.</strong> 下列关于 Parse 与 TryParse 区别描述错误的是：</p>
+<p>A. Parse 出错会抛异常</p>
+<p>B. TryParse 返回 true/false</p>
+<p>C. TryParse 不会修改参数</p>
+<p>D. TryParse 更适合用于不确定字符串合法性的情况</p>
+<p><font color="red">答：C </font></p>
+<p><strong>10.</strong> 以下关于 C# 中 string 类型的说法正确的是：</p>
+<p>A. string 是值类型</p>
+<p>B. string 是引用类型但不可变</p>
+<p>C. string 是可变类型</p>
+<p>D. string 是 struct 类型</p>
+<p><font color="red"> 答：B (string是引用类型，但不可变) </font></p>
+<p><strong>11.</strong> bool b = Convert.ToBoolean(&quot;false&quot;); 结果为？</p>
+<p>A. true</p>
+<p>B. false</p>
+<p>C. 抛出异常</p>
+<p>D. null</p>
+<p><font color="red"> 答：B </font></p>
+<p><strong>12.</strong> 对于 object obj = 123; 执行 (short)obj 是否安全？</p>
+<p>A. 安全</p>
+<p>B. 编译错误</p>
+<p>C. 运行时抛出 InvalidCastException</p>
+<p>D. 会返回 123 的 short 类型</p>
+<p><font color="red"> 答：C </font></p>
+<p><strong>13.</strong> C# 中 byte 类型的最大值是？</p>
+<p>A. 127</p>
+<p>B. 256</p>
+<p>C. 255</p>
+<p>D. 2^16</p>
+<p><font color="red"> 答：C </font></p>
+<p><strong>14.</strong> C# 中数组的下标默认从哪开始？</p>
+<p>A. -1</p>
+<p>B. 0</p>
+<p>C. 1</p>
+<p>D. 自定义起始值</p>
+<p><font color="red"> 答：B </font></p>
+<p><strong>15.</strong> 以下哪种方法不能将字符串 “123” 转为 int 类型？</p>
+<p>A. int.Parse(“123”)</p>
+<p>B. Convert.ToInt32(“123”)</p>
+<p>C. (int)“123”</p>
+<p>D. int.TryParse(“123”, out int x)</p>
+<p><font color="red"> 答：C </font></p>
+<hr>
+<h2><strong>💻 二、编程题（共 5 题）</strong></h2>
+<p><strong>1. 类型转换练习</strong></p>
+<p>请编写一个方法，接收 string input，如果是合法整数，返回其平方；否则返回 -1。</p>
+<pre><code class="hljs">int GetSquareOrMinusOne(string input)</code></pre><p><strong>2. 装箱与拆箱练习</strong></p>
+<p>请写一个示例展示：</p>
+<ul>
+<li>将 int 类型变量装箱为 object</li>
+<li>再将 object 拆箱为 int 并打印</li>
+</ul>
+<hr>
+<p><strong>3. 字符串与数值转换器</strong></p>
+<p>写一个函数，接收一个 double 值，返回它保留两位小数的字符串。例如输入 3.1415，返回 &quot;3.14&quot;。</p>
+<hr>
+<p><strong>4. 多维数组初始化并打印</strong></p>
+<p>定义一个 2 行 3 列的 int 二维数组，并将其内容设置为如下：</p>
+<pre><code class="hljs">1 2 3
+4 5 6</code></pre><p>要求使用嵌套 for 循环打印每个元素。</p>
+<hr>
+<p><strong>5. Convert 工具类封装</strong></p>
+<p>写一个静态类 MyConverter，封装一个方法 ToIntOrDefault(string input, int defaultValue)，如果字符串无法转换为整数，则返回默认值。</p>
+</div>
+    </article>
+    </main>
+  </div>
+  
+</body>
+</html>

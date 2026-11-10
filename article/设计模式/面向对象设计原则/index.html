@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <link rel="icon" type="image/x-icon" href="/favicon.ico?v=2">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>面向对象设计原则</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/vendor/highlight/github.min.css">
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div style="width:133px; height:49px; display:flex; align-items:center; justify-content:center;">
+         <img class="head-icon" src="/unity-logo.png" alt="Unity">                   
+      </div>
+      <a class="brand" href="/">Tina的博客</a>
+      <nav class="menu">
+      <a class="" href="/">全部</a>
+      <a class="" href="/category/3D%E6%95%B0%E5%AD%A6%E5%9F%BA%E7%A1%80">3D数学基础</a>
+<a class="" href="/category/%E7%83%AD%E6%9B%B4%E6%96%B0">热更新</a>
+<a class="active" href="/category/%E8%AE%BE%E8%AE%A1%E6%A8%A1%E5%BC%8F">设计模式</a>
+<a class="" href="/category/%E7%AE%97%E6%B3%95">算法</a>
+<a class="" href="/category/%E7%BD%91%E7%BB%9C">网络</a>
+<a class="" href="/category/%E5%B0%8F%E7%9A%84%E6%96%B9%E6%B3%95%E5%A4%87%E5%BF%98%E5%BD%95">小的方法备忘录</a>
+<a class="" href="/category/%E5%B0%8F%E6%8A%80%E8%83%BD">小技能</a>
+<a class="" href="/category/%E6%80%A7%E8%83%BD%E4%BC%98%E5%8C%96">性能优化</a>
+<a class="" href="/category/AVG%E6%B8%B8%E6%88%8F">AVG游戏</a>
+<a class="" href="/category/C%23%E6%AF%8F%E6%97%A5%E7%BB%83%E4%B9%A0%E9%A2%98">C#每日练习题</a>
+<a class="" href="/category/img">img</a>
+<a class="" href="/category/RGP_%E5%A1%9E%E5%B0%94%E8%BE%BE">RGP_塞尔达</a>
+    </nav>
+    </header>
+    <main>
+      <a class="back" href="/category/%E8%AE%BE%E8%AE%A1%E6%A8%A1%E5%BC%8F">← 设计模式</a>
+    <article class="post">
+      <p class="meta">2026-08-16</p>
+      <h1>面向对象设计原则</h1>
+      <div class="markdown"><h3>面向对象设计原则是软件开发中的重要指导准则，目的是帮助开发者设计出灵活、可扩展、易于维护和可靠的软件。</h3>
+<p>原则的价值体现如下：</p>
+<p>减少代码的耦合性</p>
+<p>提高代码的可读性和可维护性</p>
+<p>增加代码的扩展性和灵活性</p>
+<p>提高代码的重用性</p>
+<p>增强代码的测试性</p>
+<p>减少出错的风险</p>
+<p>使开发团队的协作更顺畅</p>
+<h4>面向对象原则：</h4>
+<ol>
+<li><p>单一职责原则（SRP,Single Responsibility Principle）</p>
+<p>定义：一个类应该只有一个引起它变化的原因，即每个类应该只负责一个职责。</p>
+<p>优点：使类更简洁、专注有助于维护和重构，降低了类的复杂度。</p>
+<p>示例：一个负责角色状态的类</p>
+</li>
+<li><p>开闭原则(OCP,Open/Closed Principle)</p>
+<p>定义：软件实体（如类、模块、函数）应该对扩展开发，对修改关闭</p>
+<p>优点：代码的可扩展性强，降低了修改时引入新错误的风险。</p>
+<p>示例：当需要增加新的游戏武器时，不应该修改已有的武器类，而应该通过继承和实现接口来添加新武器。</p>
+</li>
+<li><p>里氏替换原则(LSP,Liskov Substitution Principle)</p>
+<p>定义：子类应该可以替换掉它们的父类而不会造成问题。既保证子类在继承时保持父类的行为。</p>
+<p>优点：保证继承的正确性，增强代码的稳定性。</p>
+<p>示例：如果有一个鸟类和一个企鹅子类，且鸟类有飞行方法，但企鹅不能飞，这属于违背了里氏替换原则。</p>
+</li>
+<li><p>接口隔离原则(ISP,Interface Segregation Principle)</p>
+<p>定义：客户端不应该被强迫依赖它不需要的接口，即接口应该小而专注。</p>
+<p>优点：降低类之间的耦合度，避免臃肿的接口，提高代码的灵活性。</p>
+<p>示例：游戏中的玩家类不应该实现一个包含飞行、游泳等所有能力的接口，而是通过具体的功能接口来实现需要的能力。</p>
+</li>
+<li><p>依赖倒置原则(DIP,Dependency Inversion Principle)</p>
+<p>定义：高层模块不应该依赖底层模块，二者都应该依赖于抽象；抽象不应该依赖图细节，细节应该依赖于抽象。</p>
+<p>优点：增强代码的灵活性，便于测试减少模块之间的耦合。</p>
+<p>示例：游戏开发中，渲染模块应依赖于抽象接口而不是具体的图形库实现，这样可以轻松替换不同的图形库。</p>
+</li>
+<li><p>合成/聚合复用原则(CARP,Composition/Aggregation Reuse Principle)</p>
+<p>定义：优先使用组合或聚合而不是继承，以提高代码的复用性。</p>
+<p>优点：组合比继承更加灵活，降低类之间的耦合度。</p>
+<p>示例：在游戏中，角色类不应该继承武器类，而应该将武器作为一个组件组合到角色类中。</p>
+</li>
+<li><p>迪米特法则(LoD,Law of Demeter)</p>
+<p>定义：一个对象应该对其他对象有最少的了解，只与直接朋友通信，避免与陌生的类直接交互。</p>
+<p>优点：减少对象之间的耦合，降低系统的复杂度和维护难度。</p>
+<p>示例：在游戏中，玩家类不应该直接访问武器的属性，而是通过武器类的公共方法进行访问。</p>
+</li>
+</ol>
+</div>
+    </article>
+    </main>
+  </div>
+  
+</body>
+</html>

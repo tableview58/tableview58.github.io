@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <link rel="icon" type="image/x-icon" href="/favicon.ico?v=2">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Unity New Input System 完整架构笔记</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/vendor/highlight/github.min.css">
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div style="width:133px; height:49px; display:flex; align-items:center; justify-content:center;">
+         <img class="head-icon" src="/unity-logo.png" alt="Unity">                   
+      </div>
+      <a class="brand" href="/">Tina的博客</a>
+      <nav class="menu">
+      <a class="" href="/">全部</a>
+      <a class="" href="/category/3D%E6%95%B0%E5%AD%A6%E5%9F%BA%E7%A1%80">3D数学基础</a>
+<a class="" href="/category/%E7%83%AD%E6%9B%B4%E6%96%B0">热更新</a>
+<a class="" href="/category/%E8%AE%BE%E8%AE%A1%E6%A8%A1%E5%BC%8F">设计模式</a>
+<a class="" href="/category/%E7%AE%97%E6%B3%95">算法</a>
+<a class="" href="/category/%E7%BD%91%E7%BB%9C">网络</a>
+<a class="" href="/category/%E5%B0%8F%E7%9A%84%E6%96%B9%E6%B3%95%E5%A4%87%E5%BF%98%E5%BD%95">小的方法备忘录</a>
+<a class="active" href="/category/%E5%B0%8F%E6%8A%80%E8%83%BD">小技能</a>
+<a class="" href="/category/%E6%80%A7%E8%83%BD%E4%BC%98%E5%8C%96">性能优化</a>
+<a class="" href="/category/AVG%E6%B8%B8%E6%88%8F">AVG游戏</a>
+<a class="" href="/category/C%23%E6%AF%8F%E6%97%A5%E7%BB%83%E4%B9%A0%E9%A2%98">C#每日练习题</a>
+<a class="" href="/category/img">img</a>
+<a class="" href="/category/RGP_%E5%A1%9E%E5%B0%94%E8%BE%BE">RGP_塞尔达</a>
+    </nav>
+    </header>
+    <main>
+      <a class="back" href="/category/%E5%B0%8F%E6%8A%80%E8%83%BD">← 小技能</a>
+    <article class="post">
+      <p class="meta">2026-08-16</p>
+      <h1>Unity New Input System 完整架构笔记</h1>
+      <div class="markdown"><h1>Unity New Input System 完整架构笔记</h1>
+<h2><strong>《六种方式对比》</strong></h2>
+<table>
+<thead>
+<tr>
+<th><strong>方式</strong></th>
+<th><strong>特点</strong></th>
+<th><strong>适合</strong></th>
+</tr>
+</thead>
+<tbody><tr>
+<td>InputActionReference</td>
+<td>Inspector引用</td>
+<td>小项目</td>
+</tr>
+<tr>
+<td>Generate Class</td>
+<td>代码访问</td>
+<td>大型项目</td>
+</tr>
+<tr>
+<td>Generate Class + Event</td>
+<td>主动订阅</td>
+<td>推荐</td>
+</tr>
+<tr>
+<td>PlayerInput Send Messages</td>
+<td>自动调用</td>
+<td>快速原型</td>
+</tr>
+<tr>
+<td>PlayerInput Unity Events</td>
+<td>Inspector绑定</td>
+<td>简单项目</td>
+</tr>
+<tr>
+<td>PlayerInput C# Events</td>
+<td>事件架构</td>
+<td>中大型项目</td>
+</tr>
+</tbody></table>
+<h2>一、核心概念</h2>
+<p>Unity New Input System 的核心配置文件：</p>
+<pre><code class="hljs">PlayerInputActions.inputactions</code></pre><p>负责定义：</p>
+<ul>
+<li>Action Map</li>
+<li>Action</li>
+<li>Binding</li>
+</ul>
+<p>例如：</p>
+<pre><code class="hljs">Player
+ ├ Move
+ ├ Look
+ ├ Jump
+ └ Attack
+
+UI
+ ├ Navigate
+ ├ Submit
+ └ Cancel</code></pre><p>整体流程：</p>
+<pre><code class="hljs">输入设备
+    ↓
+Input System
+    ↓
+Input Actions
+    ↓
+游戏逻辑</code></pre><hr>
+<h1>二、Action Map</h1>
+<p>Action Map 可以理解为输入上下文。</p>
+<p>例如：</p>
+<pre><code class="hljs">Player Map
+
+Move
+Jump
+Attack
+
+
+UI Map
+
+Navigate
+Submit</code></pre><p>不同游戏状态启用不同 Map：</p>
+<p>游戏状态：</p>
+<pre><code class="hljs">Player.Enable()
+UI.Disable()</code></pre><p>打开背包：</p>
+<pre><code class="hljs">Player.Disable()
+UI.Enable()</code></pre><hr>
+<h1>三、六种常见使用方式</h1>
+<h2>1. InputActionReference</h2>
+<p>特点：</p>
+<p>通过 Inspector 拖引用。</p>
+<p>代码：</p>
+<pre><code class="hljs language-csharp"><span class="hljs-keyword">public</span> InputActionReference move;
+
+<span class="hljs-function"><span class="hljs-keyword">void</span> <span class="hljs-title">Update</span>()</span>
+{
+    Vector2 <span class="hljs-keyword">value</span> =
+        move.action.ReadValue&lt;Vector2&gt;();
+}</code></pre><p>流程：</p>
+<pre><code class="hljs">.inputactions
+      ↓
+InputActionReference
+      ↓
+InputAction
+      ↓
+ReadValue()</code></pre><p>优点：</p>
+<ul>
+<li>简单</li>
+<li>直观</li>
+<li>适合小项目</li>
+</ul>
+<p>缺点：</p>
+<ul>
+<li>Action 多时引用复杂</li>
+</ul>
+<hr>
+<h1>2. Generate C# Class</h1>
+<p>勾选：</p>
+<pre><code class="hljs">Generate C# Class</code></pre><p>Unity生成：</p>
+<pre><code class="hljs">PlayerInputActions.cs</code></pre><p>它不是组件，而是输入配置的代码包装。</p>
+<p>代码：</p>
+<pre><code class="hljs language-csharp"><span class="hljs-keyword">private</span> PlayerInputActions inputActions;
+
+<span class="hljs-function"><span class="hljs-keyword">void</span> <span class="hljs-title">Awake</span>()</span>
+{
+    inputActions = <span class="hljs-keyword">new</span> PlayerInputActions();
+}
+
+<span class="hljs-function"><span class="hljs-keyword">void</span> <span class="hljs-title">Update</span>()</span>
+{
+    Vector2 move =
+        inputActions.Player.Move.ReadValue&lt;Vector2&gt;();
+}</code></pre><p>优点：</p>
+<ul>
+<li>类型安全</li>
+<li>IDE支持</li>
+<li>易维护</li>
+<li>适合大型项目</li>
+</ul>
+<hr>
+<h1>3. Generate C# Class + Event</h1>
+<p>使用 Action 事件：</p>
+<pre><code class="hljs language-csharp">inputActions.Player.Move.performed += OnMove;
+
+<span class="hljs-function"><span class="hljs-keyword">void</span> <span class="hljs-title">OnMove</span>(<span class="hljs-params">InputAction.CallbackContext ctx</span>)</span>
+{
+    Vector2 move =
+        ctx.ReadValue&lt;Vector2&gt;();
+}</code></pre><p>流程：</p>
+<pre><code class="hljs">输入
+ ↓
+Move.performed
+ ↓
+OnMove()
+ ↓
+保存输入</code></pre><p>适合：</p>
+<ul>
+<li>跳跃</li>
+<li>攻击</li>
+<li>交互</li>
+<li>打开背包</li>
+</ul>
+<p>移动通常仍需要 Update：</p>
+<pre><code class="hljs">输入事件
+ ↓
+保存输入状态
+ ↓
+Update移动角色</code></pre><hr>
+<h1>4. Player Input + Send Messages</h1>
+<p>角色：</p>
+<pre><code class="hljs">Player
+
+├ PlayerInput组件
+└ PlayerMovement.cs</code></pre><p>PlayerInput：</p>
+<pre><code class="hljs">Behavior:
+Send Messages</code></pre><p>Action：</p>
+<pre><code class="hljs">Move
+Jump
+Attack</code></pre><p>脚本：</p>
+<pre><code class="hljs language-csharp"><span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-keyword">void</span> <span class="hljs-title">OnMove</span>(<span class="hljs-params">InputValue <span class="hljs-keyword">value</span></span>)</span>
+{
+    Vector2 move =
+        <span class="hljs-keyword">value</span>.Get&lt;Vector2&gt;();
+}</code></pre><p>规则：</p>
+<pre><code class="hljs">Action名字 + On = 函数名</code></pre><p>例如：</p>
+<pre><code class="hljs">Move
+ ↓
+OnMove()
+
+Jump
+ ↓
+OnJump()</code></pre><p>优点：</p>
+<ul>
+<li>简单快速</li>
+</ul>
+<p>缺点：</p>
+<ul>
+<li>隐式调用</li>
+<li>不方便追踪</li>
+</ul>
+<hr>
+<h1>5. Player Input + Unity Events</h1>
+<p>设置：</p>
+<pre><code class="hljs">Behavior:
+Invoke Unity Events</code></pre><p>然后在 Inspector 绑定：</p>
+<pre><code class="hljs">Move
+ ↓
+PlayerMovement.OnMove()</code></pre><p>特点：</p>
+<ul>
+<li>可视化</li>
+<li>不需要代码绑定</li>
+</ul>
+<p>缺点：</p>
+<ul>
+<li>依赖 Inspector</li>
+<li>大项目维护困难</li>
+</ul>
+<hr>
+<h1>6. Player Input + C# Events</h1>
+<p>设置：</p>
+<pre><code class="hljs">Invoke C Sharp Events</code></pre><p>代码：</p>
+<pre><code class="hljs language-csharp">playerInput.onActionTriggered += OnAction;</code></pre><p>特点：</p>
+<ul>
+<li>比 Send Messages 清晰</li>
+<li>调用关系明确</li>
+</ul>
+<hr>
+<h1>四、三种核心区别</h1>
+<p>  方式                   特点</p>
+<hr>
+<p>  InputActionReference   Inspector引用
+  Generate C# Class      代码访问输入
+  Player Input           Unity负责分发输入</p>
+<hr>
+<h1>五、Update 与事件</h1>
+<h2>Update读取</h2>
+<p>主动查询：</p>
+<pre><code class="hljs language-csharp">ReadValue()</code></pre><p>例如：</p>
+<pre><code class="hljs language-csharp">Update()
+{
+    input.Player.Move.ReadValue&lt;Vector2&gt;();
+}</code></pre><hr>
+<h2>Event读取</h2>
+<p>输入主动通知：</p>
+<pre><code class="hljs language-csharp">Move.performed += OnMove;</code></pre><p>区别：</p>
+<pre><code class="hljs">Update:
+我主动询问输入
+
+
+Event:
+输入主动通知我</code></pre><hr>
+<h1>六、Enable / Disable 输入管理</h1>
+<p>示例：</p>
+<pre><code class="hljs language-csharp"><span class="hljs-keyword">if</span>(InputGate.BlockPlayer
+&amp;&amp; _inputActions.Player.enabled)
+{
+    _inputActions.Player.Disable();
+}
+<span class="hljs-keyword">else</span> <span class="hljs-keyword">if</span>(!InputGate.BlockPlayer
+&amp;&amp; !_inputActions.Player.enabled)
+{
+    _inputActions.Player.Enable();
+}</code></pre><p>作用：</p>
+<p>控制玩家是否可以操作。</p>
+<p>例如打开背包：</p>
+<pre><code class="hljs">Player Map
+
+Move    ❌
+Jump    ❌
+Attack  ❌
+
+
+UI Map
+
+Navigate ✅
+Submit   ✅</code></pre><hr>
+<h1>七、为什么不用 SetActive(false)</h1>
+<p>不要：</p>
+<pre><code class="hljs language-csharp">player.SetActive(<span class="hljs-literal">false</span>);</code></pre><p>因为会关闭：</p>
+<ul>
+<li>Animator</li>
+<li>CharacterController</li>
+<li>Camera</li>
+<li>其他脚本</li>
+</ul>
+<p>而：</p>
+<pre><code class="hljs language-csharp">_inputActions.Player.Disable();</code></pre><p>只关闭输入。</p>
+<hr>
+<h1>八、第三人称项目推荐架构</h1>
+<p>推荐：</p>
+<pre><code class="hljs">Player
+
+├ PlayerInputActions.cs
+
+├ PlayerInputHandler.cs
+│
+│ 读取：
+│ Move
+│ Look
+│ Jump
+│ Attack
+│
+
+└ ThirdPersonController.cs</code></pre><p>流程：</p>
+<pre><code class="hljs">Input System
+
+↓
+
+Input Handler
+
+↓
+
+Player Controller
+
+↓
+
+CharacterController
++
+Animator</code></pre><hr>
+<h1>九、最终记忆</h1>
+<pre><code class="hljs">InputActionReference
+=
+Inspector拖引用
+
+
+Generate C# Class
+=
+输入配置代码化
+
+
+Player Input
+=
+输入分发组件
+
+
+Send Messages
+=
+自动调用OnXXX()
+
+
+Events
+=
+输入变化通知代码</code></pre><p>第三人称、生存游戏推荐：</p>
+<pre><code class="hljs">Generate C# Class
+
++
+
+Input Handler
+
++
+
+Player Controller</code></pre></div>
+    </article>
+    </main>
+  </div>
+  
+</body>
+</html>

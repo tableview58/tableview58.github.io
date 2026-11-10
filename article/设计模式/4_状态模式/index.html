@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <link rel="icon" type="image/x-icon" href="/favicon.ico?v=2">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>4_状态模式</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/vendor/highlight/github.min.css">
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div style="width:133px; height:49px; display:flex; align-items:center; justify-content:center;">
+         <img class="head-icon" src="/unity-logo.png" alt="Unity">                   
+      </div>
+      <a class="brand" href="/">Tina的博客</a>
+      <nav class="menu">
+      <a class="" href="/">全部</a>
+      <a class="" href="/category/3D%E6%95%B0%E5%AD%A6%E5%9F%BA%E7%A1%80">3D数学基础</a>
+<a class="" href="/category/%E7%83%AD%E6%9B%B4%E6%96%B0">热更新</a>
+<a class="active" href="/category/%E8%AE%BE%E8%AE%A1%E6%A8%A1%E5%BC%8F">设计模式</a>
+<a class="" href="/category/%E7%AE%97%E6%B3%95">算法</a>
+<a class="" href="/category/%E7%BD%91%E7%BB%9C">网络</a>
+<a class="" href="/category/%E5%B0%8F%E7%9A%84%E6%96%B9%E6%B3%95%E5%A4%87%E5%BF%98%E5%BD%95">小的方法备忘录</a>
+<a class="" href="/category/%E5%B0%8F%E6%8A%80%E8%83%BD">小技能</a>
+<a class="" href="/category/%E6%80%A7%E8%83%BD%E4%BC%98%E5%8C%96">性能优化</a>
+<a class="" href="/category/AVG%E6%B8%B8%E6%88%8F">AVG游戏</a>
+<a class="" href="/category/C%23%E6%AF%8F%E6%97%A5%E7%BB%83%E4%B9%A0%E9%A2%98">C#每日练习题</a>
+<a class="" href="/category/img">img</a>
+<a class="" href="/category/RGP_%E5%A1%9E%E5%B0%94%E8%BE%BE">RGP_塞尔达</a>
+    </nav>
+    </header>
+    <main>
+      <a class="back" href="/category/%E8%AE%BE%E8%AE%A1%E6%A8%A1%E5%BC%8F">← 设计模式</a>
+    <article class="post">
+      <p class="meta">2026-08-16</p>
+      <h1>4_状态模式</h1>
+      <div class="markdown"><p>状态模式(State Pattern)是一种行为型设计模式，用于在对象的内部状态发生变化时改变其行为。这样用户可以通过切换状态对象，而无需直接更改对象本身的类。</p>
+<p>状态模式非常适合在需要频繁变化状态的场景中使用，比如游戏角色的状态转换（如站立、奔跑、跳跃、攻击等）。</p>
+<p>角色的AI、NPC状态机、UI动画都可以用状态模式来处理。</p>
+<h5>示例：</h5>
+<p>状态模式的核心结构</p>
+<p>State接口：定义不同状态通用方法</p>
+<p>具体状态（ConcreteState）:实现State接口的不同状态类，每个类对应一个具体的状态。</p>
+<p>上下文类（Context）:持有当前的状态的实例，并提供方法来切换状态。</p>
+<h5>步骤：</h5>
+<ol>
+<li><p>创建状态接口定义一个IState接口，声明进入、更新、退出状态的方法。</p>
+<pre><code class="hljs language-csharp"><span class="hljs-keyword">public</span> <span class="hljs-keyword">interface</span> <span class="hljs-title">IState</span>
+{
+    <span class="hljs-function"><span class="hljs-keyword">void</span> <span class="hljs-title">Enter</span>()</span>;
+    <span class="hljs-function"><span class="hljs-keyword">void</span> <span class="hljs-title">Update</span>()</span>;
+    <span class="hljs-function"><span class="hljs-keyword">void</span> <span class="hljs-title">Exit</span>()</span>;
+}
+</code></pre></li>
+<li><p>实现具体状态</p>
+<pre><code class="hljs language-csharp"><span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title">WalkState</span> : <span class="hljs-title">IState</span>
+{
+    <span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-keyword">void</span> <span class="hljs-title">Enter</span>()</span>
+    {
+        Debug.Log(<span class="hljs-string">&quot;Entering Walk State&quot;</span>);
+        <span class="hljs-comment">// 设置行走动画等</span>
+    }
+
+    <span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-keyword">void</span> <span class="hljs-title">Update</span>()</span>
+    {
+        <span class="hljs-comment">// 行走逻辑</span>
+    }
+
+    <span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-keyword">void</span> <span class="hljs-title">Exit</span>()</span>
+    {
+        Debug.Log(<span class="hljs-string">&quot;Exiting Walk State&quot;</span>);
+        <span class="hljs-comment">// 清理状态等</span>
+    }
+}
+
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title">JumpState</span> : <span class="hljs-title">IState</span>
+{
+    <span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-keyword">void</span> <span class="hljs-title">Enter</span>()</span>
+    {
+        Debug.Log(<span class="hljs-string">&quot;Entering Jump State&quot;</span>);
+        <span class="hljs-comment">// 设置跳跃动画等</span>
+    }
+
+    <span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-keyword">void</span> <span class="hljs-title">Update</span>()</span>
+    {
+        <span class="hljs-comment">// 跳跃逻辑</span>
+    }
+
+    <span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-keyword">void</span> <span class="hljs-title">Exit</span>()</span>
+    {
+        Debug.Log(<span class="hljs-string">&quot;Exiting Jump State&quot;</span>);
+        <span class="hljs-comment">// 清理状态等</span>
+    }
+}
+</code></pre></li>
+<li><p>创建上下文类，用来管理状态的切换和更新。</p>
+<pre><code class="hljs language-csharp"><span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title">StateMachine</span> : <span class="hljs-title">MonoBehaviour</span>
+{
+    <span class="hljs-keyword">private</span> IState currentState;
+
+    <span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-keyword">void</span> <span class="hljs-title">ChangeState</span>(<span class="hljs-params">IState newState</span>)</span>
+    {
+        currentState?.Exit();
+        currentState = newState;
+        currentState?.Enter();
+    }
+
+    <span class="hljs-function"><span class="hljs-keyword">void</span> <span class="hljs-title">Update</span>()</span>
+    {
+        currentState?.Update();
+    }
+}
+</code></pre></li>
+<li><p>切换状态</p>
+<pre><code class="hljs language-csharp">StateMachine stateMachine = <span class="hljs-keyword">new</span> StateMachine();
+
+<span class="hljs-function"><span class="hljs-keyword">void</span> <span class="hljs-title">Start</span>()</span>
+{
+    stateMachine.ChangeState(<span class="hljs-keyword">new</span> WalkState());
+}
+
+<span class="hljs-function"><span class="hljs-keyword">void</span> <span class="hljs-title">Update</span>()</span>
+{
+    <span class="hljs-keyword">if</span> (Input.GetKeyDown(KeyCode.Space))
+    {
+        stateMachine.ChangeState(<span class="hljs-keyword">new</span> JumpState());
+    }
+}
+</code></pre></li>
+</ol>
+</div>
+    </article>
+    </main>
+  </div>
+  
+</body>
+</html>

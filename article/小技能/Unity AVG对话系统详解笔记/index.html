@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <link rel="icon" type="image/x-icon" href="/favicon.ico?v=2">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Unity AVG对话系统详解笔记</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/vendor/highlight/github.min.css">
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div style="width:133px; height:49px; display:flex; align-items:center; justify-content:center;">
+         <img class="head-icon" src="/unity-logo.png" alt="Unity">                   
+      </div>
+      <a class="brand" href="/">Tina的博客</a>
+      <nav class="menu">
+      <a class="" href="/">全部</a>
+      <a class="" href="/category/3D%E6%95%B0%E5%AD%A6%E5%9F%BA%E7%A1%80">3D数学基础</a>
+<a class="" href="/category/%E7%83%AD%E6%9B%B4%E6%96%B0">热更新</a>
+<a class="" href="/category/%E8%AE%BE%E8%AE%A1%E6%A8%A1%E5%BC%8F">设计模式</a>
+<a class="" href="/category/%E7%AE%97%E6%B3%95">算法</a>
+<a class="" href="/category/%E7%BD%91%E7%BB%9C">网络</a>
+<a class="" href="/category/%E5%B0%8F%E7%9A%84%E6%96%B9%E6%B3%95%E5%A4%87%E5%BF%98%E5%BD%95">小的方法备忘录</a>
+<a class="active" href="/category/%E5%B0%8F%E6%8A%80%E8%83%BD">小技能</a>
+<a class="" href="/category/%E6%80%A7%E8%83%BD%E4%BC%98%E5%8C%96">性能优化</a>
+<a class="" href="/category/AVG%E6%B8%B8%E6%88%8F">AVG游戏</a>
+<a class="" href="/category/C%23%E6%AF%8F%E6%97%A5%E7%BB%83%E4%B9%A0%E9%A2%98">C#每日练习题</a>
+<a class="" href="/category/img">img</a>
+<a class="" href="/category/RGP_%E5%A1%9E%E5%B0%94%E8%BE%BE">RGP_塞尔达</a>
+    </nav>
+    </header>
+    <main>
+      <a class="back" href="/category/%E5%B0%8F%E6%8A%80%E8%83%BD">← 小技能</a>
+    <article class="post">
+      <p class="meta">2026-08-16</p>
+      <h1>Unity AVG对话系统详解笔记</h1>
+      <div class="markdown"><h1>Unity AVG 对话系统 ----学习笔记</h1>
+<p>Dialoguedata:  数据模型 </p>
+<p>CSVParser: 读表格、解编码、拆字段</p>
+<p>DialogueManager: 控制流程</p>
+<h4>一、DialogueData</h4>
+<pre><code class="hljs language-c#"><span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title">DialogueData</span>
+{
+  <span class="hljs-keyword">public</span> <span class="hljs-built_in">string</span> Id;         <span class="hljs-comment">//唯一标识</span>
+  <span class="hljs-keyword">public</span> <span class="hljs-built_in">string</span> speaker;    <span class="hljs-comment">//说话人</span>
+  <span class="hljs-keyword">public</span> <span class="hljs-built_in">string</span> content;    <span class="hljs-comment">//台词内容</span>
+  <span class="hljs-keyword">public</span> <span class="hljs-built_in">string</span> nextId;     <span class="hljs-comment">//下一条对话的ID</span>
+  <span class="hljs-keyword">public</span> <span class="hljs-built_in">string</span> choiceText; <span class="hljs-comment">//如果是选项，这里填选项按钮上的文字</span>
+  
+  <span class="hljs-keyword">public</span> <span class="hljs-built_in">bool</span> IsChoice =&gt; !<span class="hljs-built_in">string</span>.IsNullOrEmpty(choiceText);
+}</code></pre><h5>对应的 CSV 表格长这样</h5>
+<table>
+<thead>
+<tr>
+<th>id</th>
+<th>speaker</th>
+<th>content</th>
+<th>nextId</th>
+<th>choiceText</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td>小明</td>
+<td>你好啊！</td>
+<td>2</td>
+<td></td>
+</tr>
+<tr>
+<td>2</td>
+<td></td>
+<td>[选择]</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>2a</td>
+<td>小明</td>
+<td>我选A</td>
+<td>3</td>
+<td>选项A</td>
+</tr>
+<tr>
+<td>2b</td>
+<td>小明</td>
+<td>我选B</td>
+<td>3</td>
+<td>选项B</td>
+</tr>
+<tr>
+<td>3</td>
+<td>小明</td>
+<td>继续剧情…</td>
+<td></td>
+<td></td>
+</tr>
+</tbody></table>
+<h4>二、CSVParser(读取和解析CSV)</h4>
+<pre><code class="hljs language-c#"><span class="hljs-keyword">using</span> System.Collections.Generic;
+<span class="hljs-keyword">using</span> System.IO;
+<span class="hljs-keyword">using</span> System.Text;
+<span class="hljs-keyword">using</span> UnityEngine;
+
+<span class="hljs-keyword">namespace</span> <span class="hljs-title">AVG.Data</span>
+{
+    <span class="hljs-keyword">public</span> <span class="hljs-keyword">static</span> <span class="hljs-keyword">class</span> <span class="hljs-title">CSVParser</span>
+    {
+    </code></pre><h5>Resources加载：</h5>
+<p>缺点：TextAsset只认.csv、.txt等少数扩展名。如果dialogue.tsv会返回null。还要有问题：Resources文件夹的内容会全部打进包里，即使没被引用，大量CSV会增大包体。</p>
+<pre><code class="hljs language-c#">  <span class="hljs-comment">//从Resources加载CSV文件</span>
+      <span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-keyword">static</span> List&lt;DialogueData&gt; <span class="hljs-title">LoadFromResources</span>(<span class="hljs-params"><span class="hljs-built_in">string</span> fileName</span>)</span>
+      {
+        TextAsset asset = Resources.Load&lt;TextAsset&gt;(fileName);
+        <span class="hljs-keyword">if</span>(asset == <span class="hljs-literal">null</span>)
+        {
+          Debug.LogError(<span class="hljs-string">$&quot;加载失败：Resources/<span class="hljs-subst">{fileName}</span>&quot;</span>);
+          <span class="hljs-keyword">return</span> <span class="hljs-keyword">new</span> List&lt;DialogueData&gt;();
+        }
+        <span class="hljs-built_in">string</span> csvText = DecodeBytes(asset.bytes);
+        <span class="hljs-keyword">return</span> Parse(csvText);
+      }</code></pre><h5>优化方案：用Addressables加载</h5>
+<p>大项目用Addressables替代Resoures: </p>
+<pre><code class="hljs language-c#">   <span class="hljs-comment">//用Addressables异步加载，避免Resource的包体膨胀问题</span>
+      <span class="hljs-keyword">public</span> <span class="hljs-keyword">static</span> <span class="hljs-keyword">async</span> Task&lt;List&lt;DialogueData&gt;&gt; LoadFromAddressables(<span class="hljs-built_in">string</span> address)
+      {
+        <span class="hljs-keyword">var</span> handle = Addressables.LoadAssetAsync&lt;TextAsset&gt;(address);
+        TextAsset asset = <span class="hljs-keyword">await</span> handle.Task;
+        <span class="hljs-keyword">if</span>(asset == <span class="hljs-literal">null</span>) <span class="hljs-keyword">return</span> <span class="hljs-keyword">new</span> List&lt;DialogueData&gt;();
+        
+        <span class="hljs-built_in">string</span> csvText = DecodeBytes(asset.bytes);
+        <span class="hljs-comment">//用完释放</span>
+        Addressables.Release(handle);
+        <span class="hljs-keyword">return</span> Parse(csvText);
+      }
+      
+    </code></pre><h5>从文件路径加载</h5>
+<p>优点：适合热更新场景：文件放StreamAssets,发布后可以直接替换CSV而不用重新打包</p>
+<p>缺点：Android的StreamingAssets路径不能用File.ReadAllBytes直接读。Android上St re a mingAssets在压缩包（.apk)里面，必须用UnityWebRequest</p>
+<pre><code class="hljs language-c#"><span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-keyword">static</span> <span class="hljs-title">List</span>&lt;<span class="hljs-title">DialogueData</span>&gt; <span class="hljs-title">LoadFromFile</span>(<span class="hljs-params"><span class="hljs-built_in">string</span> filePath</span>)</span>
+{
+  <span class="hljs-keyword">if</span>(!File.Exists(filePath))
+  {
+    Debug.LogError(<span class="hljs-string">$&quot;[文件不存在:<span class="hljs-subst">{filepath}</span>]&quot;</span>);
+    <span class="hljs-keyword">return</span> <span class="hljs-keyword">new</span> List&lt;DialogueData&gt;();
+  }
+  <span class="hljs-built_in">byte</span>[] bytes = File.ReadAllBytes(filePath);
+  <span class="hljs-built_in">string</span> csvText = DecodeBytes(bytes);
+  <span class="hljs-keyword">return</span> Parse(csvText);
+}</code></pre><h5>优化方案：</h5>
+<pre><code class="hljs language-c#"><span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-keyword">static</span> IEnumerator <span class="hljs-title">LoadFromStreamingAssets</span>(<span class="hljs-params"><span class="hljs-built_in">string</span> fileName, System.Action&lt;List&lt;DialogueData&gt;&gt; callback</span>)</span>
+{
+  <span class="hljs-built_in">string</span> path = Path.Combine(Application.streamingAssetsPath, fileName);
+  <span class="hljs-keyword">using</span>(UnityEngine.Networking.UnityWebRequest www = UnityEngine.Networking.UnityWebRequest.Get(path))
+  {
+    <span class="hljs-keyword">yield</span> <span class="hljs-keyword">return</span> www.SendWebRequest();
+    <span class="hljs-keyword">if</span>(www.result != UnityEngine.Networking.UnityWebRequest.Result.Success)
+    {
+      Debug.LogError(<span class="hljs-string">$&quot;加载失败:<span class="hljs-subst">{www.error}</span>&quot;</span>);
+      callback?.Invoke(<span class="hljs-keyword">new</span> List&lt;DialogueData&gt;());
+      <span class="hljs-keyword">yield</span> <span class="hljs-keyword">break</span>;
+    }
+    <span class="hljs-built_in">byte</span>[] bytes = www.downloadhandler.data;
+    <span class="hljs-built_in">string</span> csvText = DecodeBytes(bytes);
+    callback?.Invoke(Parse(csvText));
+  }
+}</code></pre><h5>编码检测与解码</h5>
+<p>缺点：Encoding.GetEncoding(936)在IL2CPP构建（IOS/WebGL）下会抛异常，因为这些平台默认不包含GBK编码表。</p>
+<h6><strong>优化方案：在项目中引入编码支持包</strong></h6>
+<pre><code class="hljs">// 在 Unity 的 Player Settings → Api Compatibility Level 设为 .NET Framework
+// 或者引入 NuGet 包：System.Text.Encoding.CodePages
+
+// 在程序启动时注册一次：
+System.Text.Encoding.RegisterProvider(System.Text.CodePagesEncodingProvider.Instance);</code></pre><h6><strong>更彻底的方案：要求所有 CSV 统一使用 UTF-8 编码。</strong> 在团队规范文档里写明，从源头消灭编码问题。</h6>
+<pre><code class="hljs language-c#"><span class="hljs-function"><span class="hljs-keyword">private</span> <span class="hljs-keyword">static</span> <span class="hljs-built_in">string</span> <span class="hljs-title">DecodeBytes</span>(<span class="hljs-params"><span class="hljs-built_in">byte</span>[] bytes</span>)</span>
+{
+  <span class="hljs-keyword">if</span>(bytes == <span class="hljs-literal">null</span> || bytes.Legth == <span class="hljs-number">0</span>)
+    <span class="hljs-keyword">return</span><span class="hljs-string">&quot;&quot;</span>;
+  
+  <span class="hljs-comment">//检查BOM头</span>
+  <span class="hljs-keyword">if</span>(bytes.Length &gt;= <span class="hljs-number">3</span> &amp;&amp; bytes[<span class="hljs-number">0</span>] == <span class="hljs-number">0xEF</span> &amp;&amp; bytes[<span class="hljs-number">1</span>] == <span class="hljs-number">0xBB</span> &amp;&amp; bytes[<span class="hljs-number">2</span>] == <span class="hljs-number">0xBF</span>)
+  {
+    Debug.Log(<span class="hljs-string">&quot;检查到UTF-8 BOM编码&quot;</span>);
+    <span class="hljs-keyword">return</span> Encoding.UTF8.GetString(bytes, <span class="hljs-number">3</span>, bytes.Legth - <span class="hljs-number">3</span>);
+  }
+  
+  <span class="hljs-keyword">if</span>(bytes.Length &gt;= <span class="hljs-number">2</span> &amp;&amp; bytes[<span class="hljs-number">0</span>] == <span class="hljs-number">0xFF</span> &amp;&amp; bytes[<span class="hljs-number">1</span>] == <span class="hljs-number">0xFE</span>)
+  {
+    Debug.Log(<span class="hljs-string">&quot;检查到UTF-16 LE编码&quot;</span>)
+    <span class="hljs-keyword">return</span> Encoding.Unicode.GetString(bytes, <span class="hljs-number">2</span>, bytes.Length - <span class="hljs-number">2</span>);
+  }
+  
+  <span class="hljs-keyword">if</span>(bytes.Length &gt;= <span class="hljs-number">2</span> &amp;&amp; bytes[<span class="hljs-number">0</span>] == <span class="hljs-number">0xFE</span> &amp;&amp; bytes[<span class="hljs-number">1</span>] == <span class="hljs-number">0xFF</span>)
+  {
+    Debug.Log(<span class="hljs-string">&quot;检测到UTF-16 BE编码&quot;</span>);
+    <span class="hljs-keyword">return</span> Encoding.BigEndianUnicode.GetString(bytes, <span class="hljs-number">2</span>, bytes.Length - <span class="hljs-number">2</span>);
+  }
+  
+  <span class="hljs-comment">//没有BOM，尝试UTF-8严格模式</span>
+  <span class="hljs-keyword">try</span>{
+    Encoding utf8Strict = <span class="hljs-keyword">new</span> UTF8Encoding(<span class="hljs-literal">false</span>, <span class="hljs-literal">true</span>);
+    <span class="hljs-built_in">string</span> result = utf8Strict.GetString(bytes);
+    Debug.Log(<span class="hljs-string">&quot;使用UTF-8编码（无BOM）&quot;</span>);
+    <span class="hljs-keyword">return</span> result;
+  }
+  <span class="hljs-keyword">catch</span> (System.Exception)
+  {
+    Debug.Log(<span class="hljs-string">&quot;UTF-8解码失败，说明不是UTF-8&quot;</span>);
+  }
+  
+  <span class="hljs-comment">//回退到GBK</span>
+  <span class="hljs-keyword">try</span>{
+    <span class="hljs-comment">//Code Page 936 = GBK/GB2312,中文Windows的默认编码</span>
+    Encoding gbk = Encoding.GetEncoding(<span class="hljs-number">936</span>);
+    Debug.LogWaring(<span class="hljs-string">&quot;文件不是UTF-8编码，已回退到GBK解码。&quot;</span>)
+    <span class="hljs-keyword">return</span> gbk.GetString(bytes);
+  }
+  <span class="hljs-keyword">catch</span>(System.Exception)
+  {
+    <span class="hljs-comment">//IOS/WebGL等平台可能不支持GBK</span>
+    Debug.LogWarning(<span class="hljs-string">&quot;平台不支持GBK编码，使用UTF-8兜底，中文可能乱码&quot;</span>);
+    <span class="hljs-keyword">return</span> Encoding.UTF8.GetString(bytes);
+  }
+ 
+}</code></pre><h5>分隔符自动检测</h5>
+<p>原理：统计第一行中逗号、分号、Tab各出现了多少次，最多的那个就是分隔符。</p>
+<p>缺点：如果台词内容逗号特别多，而字段只有5列，统计出来的逗号数会远超预期，但恰好它本身就是逗号分隔，所以结果碰巧正确。但如果是分号分隔的文件，而台词里逗号多，就可能误判。</p>
+<pre><code class="hljs language-c#"><span class="hljs-function"><span class="hljs-keyword">private</span> <span class="hljs-keyword">static</span> <span class="hljs-built_in">char</span> <span class="hljs-title">DetectDelimiter</span>(<span class="hljs-params"><span class="hljs-built_in">string</span> csvText</span>)</span>
+{
+  <span class="hljs-built_in">int</span> lineEnd = csvText.IndexOfAny(<span class="hljs-keyword">new</span>[]{<span class="hljs-string">&#x27;\n&#x27;</span>,<span class="hljs-string">&#x27;\r&#x27;</span>});
+  <span class="hljs-built_in">string</span> firstLine = lineEnd &gt; <span class="hljs-number">0</span> ? csvText.Substring(<span class="hljs-number">0</span>,lineEnd):csvText;
+  
+  <span class="hljs-built_in">char</span>[] candidates = {<span class="hljs-string">&#x27;,&#x27;</span>,<span class="hljs-string">&#x27;;&#x27;</span>,<span class="hljs-string">&#x27;\t&#x27;</span>};
+  <span class="hljs-built_in">char</span> bestDelimiter = <span class="hljs-string">&#x27;,&#x27;</span>;
+  <span class="hljs-built_in">int</span> maxCount = <span class="hljs-number">0</span>;
+  
+  <span class="hljs-keyword">foreach</span>(<span class="hljs-built_in">char</span> c <span class="hljs-keyword">in</span> candidates)
+  {
+    <span class="hljs-built_in">int</span> count = <span class="hljs-number">0</span>;
+    <span class="hljs-keyword">foreach</span>(<span class="hljs-built_in">char</span> c <span class="hljs-keyword">in</span> firstLine)
+    {
+      <span class="hljs-keyword">if</span>(ch == c) count++; 
+    }
+    
+    <span class="hljs-keyword">if</span>(count &gt; maxCount)
+    {
+      maxCount = count;
+      bestDelimiter = c;
+    }
+  }
+  <span class="hljs-keyword">return</span> bestDelimiter;
+}</code></pre><h5>优化方案：</h5>
+<p>检测时排除引号内的字符</p>
+<pre><code class="hljs language-c#"><span class="hljs-function"><span class="hljs-keyword">private</span> <span class="hljs-keyword">static</span> <span class="hljs-built_in">char</span> <span class="hljs-title">DetectDelimiter</span>(<span class="hljs-params"><span class="hljs-built_in">string</span> csvText</span>)</span>
+{
+  <span class="hljs-built_in">int</span> lineEnd = csvText.IndexOfAny(<span class="hljs-keyword">new</span>[] { <span class="hljs-string">&#x27;\n&#x27;</span>, <span class="hljs-string">&#x27;\r&#x27;</span> });
+    <span class="hljs-built_in">string</span> firstLine = lineEnd &gt; <span class="hljs-number">0</span> ? csvText.Substring(<span class="hljs-number">0</span>, lineEnd) : csvText;
+
+    <span class="hljs-built_in">char</span>[] candidates = { <span class="hljs-string">&#x27;,&#x27;</span>, <span class="hljs-string">&#x27;;&#x27;</span>, <span class="hljs-string">&#x27;\t&#x27;</span> };
+    <span class="hljs-built_in">char</span> bestDelimiter = <span class="hljs-string">&#x27;,&#x27;</span>;
+    <span class="hljs-built_in">int</span> maxCount = <span class="hljs-number">0</span>;
+
+    <span class="hljs-keyword">foreach</span> (<span class="hljs-built_in">char</span> c <span class="hljs-keyword">in</span> candidates)
+    {
+        <span class="hljs-built_in">int</span> count = <span class="hljs-number">0</span>;
+        <span class="hljs-built_in">bool</span> inQuotes = <span class="hljs-literal">false</span>;
+        <span class="hljs-keyword">foreach</span> (<span class="hljs-built_in">char</span> ch <span class="hljs-keyword">in</span> firstLine)
+        {
+            <span class="hljs-keyword">if</span> (ch == <span class="hljs-string">&#x27;&quot;&#x27;</span>) inQuotes = !inQuotes;
+            <span class="hljs-comment">// 只统计引号外面的分隔符</span>
+            <span class="hljs-keyword">if</span> (ch == c &amp;&amp; !inQuotes) count++;
+        }
+
+        <span class="hljs-keyword">if</span> (count &gt; maxCount)
+        {
+            maxCount = count;
+            bestDelimiter = c;
+        }
+    }
+
+    <span class="hljs-keyword">return</span> bestDelimiter;
+}</code></pre><h5>CSV 行解析（处理引号转义）</h5>
+<p>缺点：<strong>如果 CSV 文件末尾有一个空换行（很常见），会解析出一个只包含空字符串的行。</strong> 后续逻辑虽然会因为 id 为空而跳过，但会增加无意义的 <code>skippedRows</code> 计数。</p>
+<pre><code class="hljs language-c#"><span class="hljs-keyword">private</span> <span class="hljs-keyword">static</span> List&lt;<span class="hljs-built_in">string</span>[]&gt; ParseRows(<span class="hljs-built_in">string</span> text, <span class="hljs-built_in">char</span> delimiter)
+        {
+            List&lt;<span class="hljs-built_in">string</span>[]&gt; rows = <span class="hljs-keyword">new</span> List&lt;<span class="hljs-built_in">string</span>[]&gt;();
+            List&lt;<span class="hljs-built_in">string</span>&gt; currentRow = <span class="hljs-keyword">new</span> List&lt;<span class="hljs-built_in">string</span>&gt;();
+            <span class="hljs-built_in">bool</span> inQuotes = <span class="hljs-literal">false</span>;  <span class="hljs-comment">// 当前是否在引号内部</span>
+            StringBuilder currentField = <span class="hljs-keyword">new</span> StringBuilder();
+
+            <span class="hljs-keyword">for</span> (<span class="hljs-built_in">int</span> i = <span class="hljs-number">0</span>; i &lt; text.Length; i++)
+            {
+                <span class="hljs-built_in">char</span> c = text[i];
+
+                <span class="hljs-keyword">if</span> (inQuotes)
+                {
+                    <span class="hljs-comment">// === 在引号内部 ===</span>
+                    <span class="hljs-keyword">if</span> (c == <span class="hljs-string">&#x27;&quot;&#x27;</span>)
+                    {
+                        <span class="hljs-keyword">if</span> (i + <span class="hljs-number">1</span> &lt; text.Length &amp;&amp; text[i + <span class="hljs-number">1</span>] == <span class="hljs-string">&#x27;&quot;&#x27;</span>)
+                        {
+                            <span class="hljs-comment">// 连续两个引号 &quot;&quot; → 转义为一个引号 &quot;</span>
+                            currentField.Append(<span class="hljs-string">&#x27;&quot;&#x27;</span>);
+                            i++; <span class="hljs-comment">// 跳过下一个引号</span>
+                        }
+                        <span class="hljs-keyword">else</span>
+                        {
+                            <span class="hljs-comment">// 单个引号 → 引号区域结束</span>
+                            inQuotes = <span class="hljs-literal">false</span>;
+                        }
+                    }
+                    <span class="hljs-keyword">else</span>
+                    {
+                        <span class="hljs-comment">// 引号内部的其他字符（包括逗号和换行）原样保留</span>
+                        currentField.Append(c);
+                    }
+                }
+                <span class="hljs-keyword">else</span>
+                {
+                    <span class="hljs-comment">// === 在引号外部 ===</span>
+                    <span class="hljs-keyword">if</span> (c == <span class="hljs-string">&#x27;&quot;&#x27;</span>)
+                    {
+                        inQuotes = <span class="hljs-literal">true</span>; <span class="hljs-comment">// 进入引号区域</span>
+                    }
+                    <span class="hljs-keyword">else</span> <span class="hljs-keyword">if</span> (c == delimiter)
+                    {
+                        <span class="hljs-comment">// 遇到分隔符 → 一个字段结束</span>
+                        currentRow.Add(currentField.ToString());
+                        currentField.Clear();
+                    }
+                    <span class="hljs-keyword">else</span> <span class="hljs-keyword">if</span> (c == <span class="hljs-string">&#x27;\n&#x27;</span>)
+                    {
+                        <span class="hljs-comment">// 遇到换行 → 一行结束</span>
+                        currentRow.Add(currentField.ToString());
+                        currentField.Clear();
+                        <span class="hljs-keyword">if</span> (currentRow.Count &gt; <span class="hljs-number">0</span>)
+                        {
+                            rows.Add(currentRow.ToArray());
+                        }
+                        currentRow = <span class="hljs-keyword">new</span> List&lt;<span class="hljs-built_in">string</span>&gt;();
+                    }
+                    <span class="hljs-keyword">else</span> <span class="hljs-keyword">if</span> (c == <span class="hljs-string">&#x27;\r&#x27;</span>)
+                    {
+                        <span class="hljs-comment">// Windows 换行是 \r\n，跳过 \r 即可</span>
+                    }
+                    <span class="hljs-keyword">else</span>
+                    {
+                        currentField.Append(c);
+                    }
+                }
+            }
+
+            <span class="hljs-comment">// 处理最后一行（文件末尾可能没有换行符）</span>
+            <span class="hljs-keyword">if</span> (currentField.Length &gt; <span class="hljs-number">0</span> || currentRow.Count &gt; <span class="hljs-number">0</span>)
+            {
+                currentRow.Add(currentField.ToString());
+                rows.Add(currentRow.ToArray());
+            }
+
+            <span class="hljs-keyword">return</span> rows;
+        }</code></pre><h5>主解析方法 Parse</h5>
+<pre><code class="hljs language-c#"><span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-keyword">static</span> <span class="hljs-title">List</span>&lt;<span class="hljs-title">DialogueData</span>&gt; <span class="hljs-title">Parse</span>(<span class="hljs-params"><span class="hljs-built_in">string</span> csvText</span>)</span>
+        {
+            <span class="hljs-keyword">if</span> (<span class="hljs-built_in">string</span>.IsNullOrEmpty(csvText))
+            {
+                Debug.LogError(<span class="hljs-string">&quot;[CSVParser] CSV内容为空&quot;</span>);
+                <span class="hljs-keyword">return</span> <span class="hljs-keyword">new</span> List&lt;DialogueData&gt;();
+            }
+
+            <span class="hljs-comment">// 第一步：检测分隔符</span>
+            <span class="hljs-built_in">char</span> delimiter = DetectDelimiter(csvText);
+            Debug.Log(<span class="hljs-string">$&quot;[CSVParser] 检测到分隔符: &#x27;<span class="hljs-subst">{delimiter}</span>&#x27;&quot;</span>);
+
+            <span class="hljs-comment">// 第二步：解析所有行</span>
+            List&lt;<span class="hljs-built_in">string</span>[]&gt; rows = ParseRows(csvText, delimiter);
+            Debug.Log(<span class="hljs-string">$&quot;[CSVParser] 解析到 <span class="hljs-subst">{rows.Count}</span> 行（含表头）&quot;</span>);
+
+            <span class="hljs-keyword">if</span> (rows.Count &lt; <span class="hljs-number">2</span>)
+            {
+                Debug.LogError(<span class="hljs-string">&quot;[CSVParser] 数据不足：至少需要表头 + 1行数据&quot;</span>);
+                <span class="hljs-keyword">return</span> <span class="hljs-keyword">new</span> List&lt;DialogueData&gt;();
+            }
+
+            <span class="hljs-comment">// 第三步：建立表头映射（列名 → 列索引）</span>
+            <span class="hljs-built_in">string</span>[] headers = rows[<span class="hljs-number">0</span>];
+            Dictionary&lt;<span class="hljs-built_in">string</span>, <span class="hljs-built_in">int</span>&gt; headerMap = <span class="hljs-keyword">new</span> Dictionary&lt;<span class="hljs-built_in">string</span>, <span class="hljs-built_in">int</span>&gt;();
+
+            <span class="hljs-keyword">for</span> (<span class="hljs-built_in">int</span> i = <span class="hljs-number">0</span>; i &lt; headers.Length; i++)
+            {
+                <span class="hljs-comment">// Trim() 去掉前后空格，ToLower() 忽略大小写</span>
+                <span class="hljs-comment">// 这样 &quot;ID&quot;、&quot;Id&quot;、&quot;id&quot;、&quot; id &quot; 都能匹配上</span>
+                <span class="hljs-built_in">string</span> key = headers[i].Trim().ToLower();
+                headerMap[key] = i;
+            }
+
+            <span class="hljs-comment">// 第四步：验证必要列是否存在</span>
+            <span class="hljs-built_in">string</span>[] requiredColumns = { <span class="hljs-string">&quot;id&quot;</span>, <span class="hljs-string">&quot;content&quot;</span> };
+            <span class="hljs-keyword">foreach</span> (<span class="hljs-built_in">string</span> col <span class="hljs-keyword">in</span> requiredColumns)
+            {
+                <span class="hljs-keyword">if</span> (!headerMap.ContainsKey(col))
+                {
+                    Debug.LogError(
+                        <span class="hljs-string">$&quot;[CSVParser] 缺少必要的列: \&quot;<span class="hljs-subst">{col}</span>\&quot;\n&quot;</span> +
+                        <span class="hljs-string">$&quot;当前表头: [<span class="hljs-subst">{<span class="hljs-built_in">string</span>.Join(<span class="hljs-string">&quot;, &quot;</span>, headers)}</span>]\n&quot;</span> +
+                        <span class="hljs-string">$&quot;请检查Excel第一行是否包含: id, speaker, content, nextId, choiceText&quot;</span>
+                    );
+                    <span class="hljs-keyword">return</span> <span class="hljs-keyword">new</span> List&lt;DialogueData&gt;();
+                }
+            }
+
+            <span class="hljs-comment">// 第五步：逐行构建 DialogueData</span>
+            List&lt;DialogueData&gt; dialogues = <span class="hljs-keyword">new</span> List&lt;DialogueData&gt;();
+            <span class="hljs-built_in">int</span> skippedRows = <span class="hljs-number">0</span>;
+
+            <span class="hljs-keyword">for</span> (<span class="hljs-built_in">int</span> i = <span class="hljs-number">1</span>; i &lt; rows.Count; i++)
+            {
+                <span class="hljs-built_in">string</span>[] fields = rows[i];
+
+                <span class="hljs-comment">// id 为空的行直接跳过（空行或注释行）</span>
+                <span class="hljs-built_in">string</span> id = GetField(fields, headerMap, <span class="hljs-string">&quot;id&quot;</span>);
+                <span class="hljs-keyword">if</span> (<span class="hljs-built_in">string</span>.IsNullOrWhiteSpace(id))
+                {
+                    skippedRows++;
+                    <span class="hljs-keyword">continue</span>;
+                }
+
+                DialogueData data = <span class="hljs-keyword">new</span> DialogueData
+                {
+                    Id = id,
+                    speaker = GetField(fields, headerMap, <span class="hljs-string">&quot;speaker&quot;</span>),
+                    content = GetField(fields, headerMap, <span class="hljs-string">&quot;content&quot;</span>),
+                    nextId = GetField(fields, headerMap, <span class="hljs-string">&quot;nextid&quot;</span>),
+                    choiceText = GetField(fields, headerMap, <span class="hljs-string">&quot;choicetext&quot;</span>),
+                };
+
+                dialogues.Add(data);
+            }
+
+            <span class="hljs-keyword">return</span> dialogues;
+        }</code></pre><h5>GetField 辅助方法</h5>
+<p>缺点：<strong><code>headerMap</code> 里存的 key 是 <code>ToLower()</code> 后的，但 CSV 里 <code>nextId</code> 变成了 <code>nextid</code>，<code>choiceText</code> 变成了 <code>choicetext</code>。</strong> 所以 <code>GetField</code> 传入的列名必须全小写，否则查不到。如果团队里有人不知道这个规则，新增字段时传了驼峰名就会取不到值还不报错（静默返回空字符串）。</p>
+<pre><code class="hljs language-c#"><span class="hljs-comment">// 安全地按列名取值，列不存在或索引越界都返回空字符串，不会崩</span>
+        <span class="hljs-function"><span class="hljs-keyword">private</span> <span class="hljs-keyword">static</span> <span class="hljs-built_in">string</span> <span class="hljs-title">GetField</span>(<span class="hljs-params"><span class="hljs-built_in">string</span>[] fields, Dictionary&lt;<span class="hljs-built_in">string</span>, <span class="hljs-built_in">int</span>&gt; headerMap, <span class="hljs-built_in">string</span> columnName</span>)</span>
+        {
+            <span class="hljs-keyword">if</span> (headerMap.TryGetValue(columnName, <span class="hljs-keyword">out</span> <span class="hljs-built_in">int</span> index) &amp;&amp; index &lt; fields.Length)
+            {
+                <span class="hljs-keyword">return</span> fields[index].Trim();
+            }
+            <span class="hljs-keyword">return</span> <span class="hljs-string">&quot;&quot;</span>;
+        }</code></pre><h5>优化方案：让 GetField 内部自动转小写</h5>
+<pre><code class="hljs language-c#"><span class="hljs-function"><span class="hljs-keyword">private</span> <span class="hljs-keyword">static</span> <span class="hljs-built_in">string</span> <span class="hljs-title">GetField</span>(<span class="hljs-params"><span class="hljs-built_in">string</span>[] fields, Dictionary&lt;<span class="hljs-built_in">string</span>, <span class="hljs-built_in">int</span>&gt; headerMap, <span class="hljs-built_in">string</span> columnName</span>)</span>
+{
+    <span class="hljs-comment">// 这里加一个 ToLower()，调用方就不用操心大小写了</span>
+    <span class="hljs-built_in">string</span> key = columnName.ToLower();
+    <span class="hljs-keyword">if</span> (headerMap.TryGetValue(key, <span class="hljs-keyword">out</span> <span class="hljs-built_in">int</span> index) &amp;&amp; index &lt; fields.Length)
+    {
+        <span class="hljs-keyword">return</span> fields[index].Trim();
+    }
+    <span class="hljs-keyword">return</span> <span class="hljs-string">&quot;&quot;</span>;
+}</code></pre><h4>三、DialogueManager — 对话流程控制（完整代码 + 逐段讲解）</h4>
+<p>缺点：<strong><code>DontDestroyOnLoad</code> 意味着切场景后这个对象还在，但 UI 对象被销毁了。</strong> 如果 UI 脚本在 <code>OnEnable</code> 里订阅了事件但在 <code>OnDisable</code> 里没取消订阅，切场景后事件回调会指向已销毁的对象，触发时直接报 <code>MissingReferenceException</code>。</p>
+<pre><code class="hljs language-c#"><span class="hljs-keyword">using</span> System.Collections.Generic;
+<span class="hljs-keyword">using</span> System.Linq;
+<span class="hljs-keyword">using</span> UnityEngine;
+
+<span class="hljs-keyword">namespace</span> <span class="hljs-title">AVG.Data</span>
+{
+    <span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title">DialogueManager</span> : <span class="hljs-title">MonoBehaviour</span>
+    {
+        <span class="hljs-comment">// 单例：全局唯一，任何脚本都可以通过 DialogueManager.Instance 访问</span>
+        <span class="hljs-keyword">public</span> <span class="hljs-keyword">static</span> DialogueManager Instance { <span class="hljs-keyword">get</span>; <span class="hljs-keyword">private</span> <span class="hljs-keyword">set</span>; }
+
+        [<span class="hljs-meta">SerializeField</span>]
+        <span class="hljs-keyword">private</span> <span class="hljs-built_in">string</span> csvFileName = <span class="hljs-string">&quot;&quot;</span>;  <span class="hljs-comment">// 在 Inspector 面板里填写文件名</span>
+
+        <span class="hljs-comment">// === 三个事件回调，UI 层订阅这些来更新画面 ===</span>
+        <span class="hljs-keyword">public</span> System.Action&lt;DialogueData&gt; OnDialogueUpdated;  <span class="hljs-comment">// 普通对话</span>
+        <span class="hljs-keyword">public</span> System.Action&lt;List&lt;DialogueData&gt;&gt; OnChoices;    <span class="hljs-comment">// 分支选择</span>
+        <span class="hljs-keyword">public</span> System.Action OnEnd;                             <span class="hljs-comment">// 对话结束</span>
+
+        <span class="hljs-keyword">private</span> Dictionary&lt;<span class="hljs-built_in">string</span>, DialogueData&gt; _dialogueMap; <span class="hljs-comment">// id → 对话 的快速查找表</span>
+        <span class="hljs-keyword">private</span> List&lt;DialogueData&gt; allDialogues;               <span class="hljs-comment">// 保留原始顺序的列表</span>
+        <span class="hljs-keyword">private</span> DialogueData currentDialogue;                  <span class="hljs-comment">// 当前正在显示的对话</span>
+
+        <span class="hljs-function"><span class="hljs-keyword">private</span> <span class="hljs-keyword">void</span> <span class="hljs-title">Awake</span>()</span>
+        {
+            <span class="hljs-comment">// 单例保护：如果场景里已经有一个了，销毁自己</span>
+            <span class="hljs-keyword">if</span> (Instance != <span class="hljs-literal">null</span> &amp;&amp; Instance != <span class="hljs-keyword">this</span>)
+            {
+                Destroy(gameObject);
+                <span class="hljs-keyword">return</span>;
+            }
+            Instance = <span class="hljs-keyword">this</span>;
+            DontDestroyOnLoad(gameObject); <span class="hljs-comment">// 切场景不销毁</span>
+        }
+
+        <span class="hljs-function"><span class="hljs-keyword">private</span> <span class="hljs-keyword">void</span> <span class="hljs-title">Start</span>()</span>
+        {
+            LoadCSV();
+        }</code></pre><p>优化方案：UI 脚本必须配对订阅/取消订阅</p>
+<p><code>csvFileName</code> 写死在 Inspector 里，切换章节需要手动改。</p>
+<pre><code class="hljs language-c#"><span class="hljs-comment">// UI 脚本示例</span>
+<span class="hljs-function"><span class="hljs-keyword">void</span> <span class="hljs-title">OnEnable</span>()</span>
+{
+    DialogueManager.Instance.OnDialogueUpdated += ShowText;
+    DialogueManager.Instance.OnChoices += ShowChoiceButtons;
+    DialogueManager.Instance.OnEnd += OnStoryEnd;
+}
+
+<span class="hljs-function"><span class="hljs-keyword">void</span> <span class="hljs-title">OnDisable</span>()</span>
+{
+    <span class="hljs-comment">// 切场景时 OnDisable 会被调用，必须取消订阅！</span>
+    <span class="hljs-keyword">if</span> (DialogueManager.Instance != <span class="hljs-literal">null</span>)
+    {
+        DialogueManager.Instance.OnDialogueUpdated -= ShowText;
+        DialogueManager.Instance.OnChoices -= ShowChoiceButtons;
+        DialogueManager.Instance.OnEnd -= OnStoryEnd;
+    }
+}</code></pre><p>优化方案：提供运行时切换 CSV 的方法</p>
+<pre><code class="hljs language-c#"><span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-keyword">void</span> <span class="hljs-title">SwitchChapter</span>(<span class="hljs-params"><span class="hljs-built_in">string</span> newCsvFileName</span>)</span>
+{
+    csvFileName = newCsvFileName;
+    LoadCSV(); <span class="hljs-comment">// 重新加载</span>
+}</code></pre><h5>加载 CSV 与建立索引</h5>
+<pre><code class="hljs language-c#"><span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-keyword">void</span> <span class="hljs-title">LoadCSV</span>()</span>
+        {
+            allDialogues = CSVParser.LoadFromResources(csvFileName);
+
+            _dialogueMap = <span class="hljs-keyword">new</span> Dictionary&lt;<span class="hljs-built_in">string</span>, DialogueData&gt;();
+
+            <span class="hljs-keyword">foreach</span> (<span class="hljs-keyword">var</span> d <span class="hljs-keyword">in</span> allDialogues)
+            {
+                <span class="hljs-keyword">if</span> (_dialogueMap.ContainsKey(d.Id))
+                {
+                    Debug.LogWarning(<span class="hljs-string">$&quot;发现重复ID：<span class="hljs-subst">{d.Id}</span>,后者将覆盖前者&quot;</span>);
+                }
+                _dialogueMap[d.Id] = d;
+            }
+
+            <span class="hljs-comment">// 自动从第一条开始</span>
+            <span class="hljs-keyword">if</span> (allDialogues.Count &gt; <span class="hljs-number">0</span>)
+            {
+                ShowDialogue(allDialogues[<span class="hljs-number">0</span>].Id);
+            }
+        }</code></pre></div>
+    </article>
+    </main>
+  </div>
+  
+</body>
+</html>

@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <link rel="icon" type="image/x-icon" href="/favicon.ico?v=2">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PlayerMovement1</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/vendor/highlight/github.min.css">
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div style="width:133px; height:49px; display:flex; align-items:center; justify-content:center;">
+         <img class="head-icon" src="/unity-logo.png" alt="Unity">                   
+      </div>
+      <a class="brand" href="/">Tina的博客</a>
+      <nav class="menu">
+      <a class="" href="/">全部</a>
+      <a class="" href="/category/3D%E6%95%B0%E5%AD%A6%E5%9F%BA%E7%A1%80">3D数学基础</a>
+<a class="" href="/category/%E7%83%AD%E6%9B%B4%E6%96%B0">热更新</a>
+<a class="" href="/category/%E8%AE%BE%E8%AE%A1%E6%A8%A1%E5%BC%8F">设计模式</a>
+<a class="" href="/category/%E7%AE%97%E6%B3%95">算法</a>
+<a class="" href="/category/%E7%BD%91%E7%BB%9C">网络</a>
+<a class="" href="/category/%E5%B0%8F%E7%9A%84%E6%96%B9%E6%B3%95%E5%A4%87%E5%BF%98%E5%BD%95">小的方法备忘录</a>
+<a class="" href="/category/%E5%B0%8F%E6%8A%80%E8%83%BD">小技能</a>
+<a class="" href="/category/%E6%80%A7%E8%83%BD%E4%BC%98%E5%8C%96">性能优化</a>
+<a class="" href="/category/AVG%E6%B8%B8%E6%88%8F">AVG游戏</a>
+<a class="" href="/category/C%23%E6%AF%8F%E6%97%A5%E7%BB%83%E4%B9%A0%E9%A2%98">C#每日练习题</a>
+<a class="" href="/category/img">img</a>
+<a class="active" href="/category/RGP_%E5%A1%9E%E5%B0%94%E8%BE%BE">RGP_塞尔达</a>
+    </nav>
+    </header>
+    <main>
+      <a class="back" href="/category/RGP_%E5%A1%9E%E5%B0%94%E8%BE%BE">← RGP_塞尔达</a>
+    <article class="post">
+      <p class="meta">2026-08-16</p>
+      <h1>PlayerMovement1</h1>
+      <div class="markdown"><h1><strong>PlayerMovement 脚本笔记（第三人称角色移动）</strong></h1>
+<p>这个脚本属于一个标准的第三人称角色控制器。</p>
+<p>核心目标：</p>
+<ol>
+<li>读取输入（WASD / 摇杆）</li>
+<li>转换为“相机方向移动”</li>
+<li>平滑移动角色</li>
+<li>平滑旋转角色朝向</li>
+<li>添加基础重力</li>
+</ol>
+<hr>
+<h1><strong>一、脚本整体职责</strong></h1>
+<pre><code class="hljs">输入系统(Input System)
+        ↓
+读取 Move / Run
+        ↓
+转换为“相对相机方向”
+        ↓
+计算目标速度
+        ↓
+Lerp 平滑速度
+        ↓
+CharacterController.Move()
+        ↓
+角色移动
+        ↓
+Slerp 旋转角色朝向</code></pre><hr>
+<h1><strong>二、核心组件</strong></h1>
+<h2><strong>1. CharacterController</strong></h2>
+<pre><code class="hljs language-csharp">[<span class="hljs-meta">RequireComponent(typeof(CharacterController))</span>]</code></pre><p>作用：</p>
+<ul>
+<li>强制物体必须挂载 CharacterController</li>
+<li>没有时 Unity 会自动添加</li>
+</ul>
+<p>CharacterController 的职责：</p>
+<ul>
+<li>碰撞</li>
+<li>移动</li>
+<li>地面检测</li>
+<li>简易角色控制</li>
+</ul>
+<p>不是 Rigidbody 物理移动。</p>
+<hr>
+<h2><strong>2. Input System</strong></h2>
+<pre><code class="hljs language-csharp"><span class="hljs-keyword">private</span> PlayerInputActions _inputActions;</code></pre><p>这是：</p>
+<pre><code class="hljs">Input Actions 生成的输入类</code></pre><p>负责：</p>
+<ul>
+<li>Move 输入</li>
+<li>Run 输入</li>
+<li>后续 Jump 输入</li>
+</ul>
+<hr>
+<h1><strong>三、Inspector 参数</strong></h1>
+<hr>
+<h2><strong>1. 移动速度</strong></h2>
+<pre><code class="hljs language-csharp">[<span class="hljs-meta">SerializeField</span>] <span class="hljs-keyword">private</span> <span class="hljs-built_in">float</span> walkSpeed = <span class="hljs-number">2.5f</span>;
+[<span class="hljs-meta">SerializeField</span>] <span class="hljs-keyword">private</span> <span class="hljs-built_in">float</span> runSpeed = <span class="hljs-number">5.5f</span>;</code></pre><p>作用：</p>
+<ul>
+<li>walkSpeed → 走路速度</li>
+<li>runSpeed → 跑步速度</li>
+</ul>
+<p>单位：</p>
+<pre><code class="hljs">米/秒</code></pre><hr>
+<h2><strong>2. acceleration（加速度）</strong></h2>
+<pre><code class="hljs language-csharp">[<span class="hljs-meta">SerializeField</span>] <span class="hljs-keyword">private</span> <span class="hljs-built_in">float</span> acceleration = <span class="hljs-number">15f</span>;</code></pre><p>控制：</p>
+<pre><code class="hljs">当前速度 → 目标速度 的跟随快慢</code></pre><p>不是“真实物理加速度”。</p>
+<p>本质：</p>
+<pre><code class="hljs">Lerp 插值速度</code></pre><p>值越大：</p>
+<ul>
+<li>更跟手</li>
+<li>更灵敏</li>
+</ul>
+<p>值越小：</p>
+<ul>
+<li>更“飘”</li>
+<li>有惯性</li>
+</ul>
+<hr>
+<h2><strong>3. rotationSpeed（旋转速度）</strong></h2>
+<pre><code class="hljs language-csharp">[<span class="hljs-meta">SerializeField</span>] <span class="hljs-keyword">private</span> <span class="hljs-built_in">float</span> rotationSpeed = <span class="hljs-number">12f</span>;</code></pre><p>控制：</p>
+<pre><code class="hljs">角色转向快慢</code></pre><p>用于：</p>
+<pre><code class="hljs language-csharp">Quaternion.Slerp()</code></pre><hr>
+<h2><strong>4. gravity（重力）</strong></h2>
+<pre><code class="hljs language-csharp">[<span class="hljs-meta">SerializeField</span>] <span class="hljs-keyword">private</span> <span class="hljs-built_in">float</span> gravity = <span class="hljs-number">-25f</span>;</code></pre><p>作用：</p>
+<pre><code class="hljs">让角色向下掉落</code></pre><p>注意：</p>
+<p>Unity Y轴向上。</p>
+<p>所以：</p>
+<pre><code class="hljs">向下 = 负数</code></pre><hr>
+<h2><strong>5. cameraTransform</strong></h2>
+<pre><code class="hljs language-csharp">[<span class="hljs-meta">SerializeField</span>] <span class="hljs-keyword">private</span> Transform cameraTransform;</code></pre><p>作用：</p>
+<pre><code class="hljs">移动方向参考的摄像机</code></pre><p>第三人称最关键的部分之一。</p>
+<hr>
+<h1><strong>四、私有字段</strong></h1>
+<hr>
+<h2><strong>1. 输入缓存</strong></h2>
+<pre><code class="hljs language-csharp"><span class="hljs-keyword">private</span> Vector2 _moveInputRaw;
+<span class="hljs-keyword">private</span> <span class="hljs-built_in">bool</span> _isRunning;</code></pre><p>作用：</p>
+<p>缓存输入状态。</p>
+<p>因为：</p>
+<pre><code class="hljs">输入回调 ≠ Update 同步执行</code></pre><p>所以需要：</p>
+<pre><code class="hljs">回调负责存数据
+Update负责消费数据</code></pre><p>这是非常标准的架构。</p>
+<hr>
+<h2><strong>2. 水平速度</strong></h2>
+<pre><code class="hljs language-csharp"><span class="hljs-keyword">private</span> Vector3 _currentHorizontalVel;</code></pre><p>表示：</p>
+<pre><code class="hljs">当前真实水平移动速度</code></pre><p>不是目标速度。</p>
+<p>它会逐渐逼近 targetVel。</p>
+<hr>
+<h2><strong>3. 垂直速度</strong></h2>
+<pre><code class="hljs language-csharp"><span class="hljs-keyword">private</span> <span class="hljs-built_in">float</span> _verticalVel;</code></pre><p>用于：</p>
+<ul>
+<li>重力累计</li>
+<li>后续跳跃</li>
+</ul>
+<p>本质：</p>
+<pre><code class="hljs">Y轴速度</code></pre><hr>
+<h1><strong>五、Awake 初始化</strong></h1>
+<pre><code class="hljs language-csharp"><span class="hljs-function"><span class="hljs-keyword">private</span> <span class="hljs-keyword">void</span> <span class="hljs-title">Awake</span>()</span></code></pre><hr>
+<h2><strong>1. 获取组件</strong></h2>
+<pre><code class="hljs language-csharp">_characterController = GetComponent&lt;CharacterController&gt;();</code></pre><p>缓存组件。</p>
+<p>避免反复 GetComponent。</p>
+<hr>
+<h2><strong>2. 创建输入系统</strong></h2>
+<pre><code class="hljs language-csharp">_inputActions = <span class="hljs-keyword">new</span> PlayerInputActions();</code></pre><p>实例化输入类。</p>
+<hr>
+<h2><strong>3. 自动寻找主相机</strong></h2>
+<pre><code class="hljs language-csharp"><span class="hljs-keyword">if</span> (cameraTransform == <span class="hljs-literal">null</span> &amp;&amp; Camera.main != <span class="hljs-literal">null</span>)
+    cameraTransform = Camera.main.transform;</code></pre><p>作用：</p>
+<p>如果 Inspector 没拖拽：</p>
+<pre><code class="hljs">自动寻找 MainCamera</code></pre><p>属于容错设计。</p>
+<hr>
+<h1><strong>六、OnEnable / OnDisable</strong></h1>
+<p>这是 Input System 的标准生命周期。</p>
+<hr>
+<h1><strong>七、启用输入</strong></h1>
+<pre><code class="hljs language-csharp">_inputActions.Player.Enable();</code></pre><p>作用：</p>
+<p>启用 Player Action Map。</p>
+<p>否则输入不会生效。</p>
+<hr>
+<h1><strong>八、输入事件绑定</strong></h1>
+<pre><code class="hljs language-csharp">_inputActions.Player.Move.performed += OnMove;
+_inputActions.Player.Move.canceled  += OnMove;</code></pre><hr>
+<h2><strong>performed</strong></h2>
+<p>表示：</p>
+<pre><code class="hljs">输入正在触发</code></pre><p>例如：</p>
+<ul>
+<li>按下W</li>
+<li>摇杆推动</li>
+</ul>
+<hr>
+<h2><strong>canceled</strong></h2>
+<p>表示：</p>
+<pre><code class="hljs">输入结束</code></pre><p>例如：</p>
+<ul>
+<li>松开W</li>
+<li>摇杆回中</li>
+</ul>
+<hr>
+<h2><strong>为什么两个都绑定？</strong></h2>
+<p>因为：</p>
+<pre><code class="hljs language-csharp">canceled 时 ReadValue 会返回 <span class="hljs-number">0</span></code></pre><p>所以：</p>
+<pre><code class="hljs">一个函数即可处理：
+有输入 → 保存输入
+没输入 → 自动归零</code></pre><p>非常简洁。</p>
+<hr>
+<h1><strong>九、为什么必须解绑？</strong></h1>
+<pre><code class="hljs language-csharp">-= OnMove</code></pre><p>原因：</p>
+<p>如果对象销毁：</p>
+<pre><code class="hljs">事件仍然持有回调引用</code></pre><p>会导致：</p>
+<ul>
+<li>空引用</li>
+<li>重复调用</li>
+<li>内存泄漏</li>
+</ul>
+<p>这是 C# 事件机制的重要知识。</p>
+<hr>
+<h1><strong>十、Dispose()</strong></h1>
+<pre><code class="hljs language-csharp">_inputActions?.Dispose();</code></pre><p>因为：</p>
+<pre><code class="hljs">PlayerInputActions 实现了 IDisposable</code></pre><p>Dispose 作用：</p>
+<pre><code class="hljs">释放底层输入资源</code></pre><p>属于标准资源管理。</p>
+<hr>
+<h1><strong>十一、Update 主循环</strong></h1>
+<pre><code class="hljs language-csharp">ApplyHorizontalMovement();
+ApplyGravity();
+MoveCharacter();
+ApplyRotation();</code></pre><p>顺序非常重要。</p>
+<hr>
+<h2><strong>执行流程</strong></h2>
+<pre><code class="hljs">1. 计算水平速度
+2. 计算重力
+3. 合并最终速度
+4. 移动角色
+5. 更新角色朝向</code></pre><hr>
+<h1><strong>十二、相机方向移动（最核心）</strong></h1>
+<hr>
+<h1><strong>为什么不能直接：</strong></h1>
+<pre><code class="hljs language-csharp"><span class="hljs-keyword">new</span> Vector3(input.x, <span class="hljs-number">0</span>, input.y)</code></pre><p>因为这是：</p>
+<pre><code class="hljs">世界坐标移动</code></pre><p>会导致：</p>
+<ul>
+<li>W 永远世界Z+</li>
+<li>镜头转了后操作反直觉</li>
+</ul>
+<hr>
+<h1><strong>第三人称正确做法</strong></h1>
+<pre><code class="hljs">W = 朝镜头前方移动</code></pre><p>所以：</p>
+<pre><code class="hljs">输入方向
+→ 转换为相机方向
+→ 再移动</code></pre><hr>
+<h1><strong>十三、CalcCameraRelativeDirection 原理</strong></h1>
+<hr>
+<h2><strong>1. 获取相机方向</strong></h2>
+<pre><code class="hljs language-csharp">Vector3 camForward = cameraTransform.forward;
+Vector3 camRight   = cameraTransform.right;</code></pre><p>得到：</p>
+<pre><code class="hljs">相机前方向
+相机右方向</code></pre><hr>
+<h2><strong>2. 去掉Y轴</strong></h2>
+<pre><code class="hljs language-csharp">camForward.y = <span class="hljs-number">0f</span>;
+camRight.y = <span class="hljs-number">0f</span>;</code></pre><p>原因：</p>
+<p>相机可能俯视。</p>
+<p>如果不去掉：</p>
+<pre><code class="hljs">角色会朝天上/地下移动</code></pre><p>本质：</p>
+<pre><code class="hljs">把方向投影到水平面</code></pre><hr>
+<h2><strong>3. Normalize</strong></h2>
+<pre><code class="hljs language-csharp">camForward.Normalize();
+camRight.Normalize();</code></pre><p>作用：</p>
+<p>单位化。</p>
+<p>保证：</p>
+<pre><code class="hljs">方向长度 = 1</code></pre><p>否则：</p>
+<pre><code class="hljs">速度会异常</code></pre><hr>
+<h2><strong>4. 线性组合</strong></h2>
+<pre><code class="hljs language-csharp"><span class="hljs-keyword">return</span> camForward * input.y + camRight * input.x;</code></pre><p>这是整个第三人称移动的核心。</p>
+<p>含义：</p>
+<pre><code class="hljs">前后输入 → 相机forward
+左右输入 → 相机right</code></pre><hr>
+<h1><strong>十四、目标速度</strong></h1>
+<pre><code class="hljs language-csharp">Vector3 targetVel = desiredDir * targetSpeed;</code></pre><p>数学本质：</p>
+<p>即：</p>
+<pre><code class="hljs">方向 × 速度</code></pre><p>得到：</p>
+<pre><code class="hljs">最终目标移动速度</code></pre><hr>
+<h1><strong>十五、Lerp 平滑</strong></h1>
+<pre><code class="hljs language-csharp">_currentHorizontalVel = Vector3.Lerp(
+    _currentHorizontalVel,
+    targetVel,
+    acceleration * Time.deltaTime
+);</code></pre><p>作用：</p>
+<pre><code class="hljs">当前速度 → 缓慢逼近目标速度</code></pre><p>避免：</p>
+<ul>
+<li>瞬间启动</li>
+<li>瞬间停止</li>
+</ul>
+<p>提升“手感”。</p>
+<hr>
+<h1><strong>Lerp 本质</strong></h1>
+<p>Lerp(a,b,t)=a+(b-a)t</p>
+<p>含义：</p>
+<pre><code class="hljs">从 a 向 b 靠近 t%</code></pre><hr>
+<h1><strong>十六、重力系统</strong></h1>
+<pre><code class="hljs language-csharp">_verticalVel += gravity * Time.deltaTime;</code></pre><p>本质：</p>
+<pre><code class="hljs">速度 += 加速度 × 时间</code></pre><p>经典物理公式：</p>
+<p>v=v_0+at</p>
+<hr>
+<h1><strong>为什么贴地时设为 -2？</strong></h1>
+<pre><code class="hljs language-csharp">_verticalVel = <span class="hljs-number">-2f</span>;</code></pre><p>不是 0 的原因：</p>
+<p>CharacterController 的 grounded 判定不稳定。</p>
+<p>给一个微小向下速度：</p>
+<pre><code class="hljs">角色会持续“压”在地面上</code></pre><p>这是 Unity 常见技巧。</p>
+<hr>
+<h1><strong>十七、CharacterController.Move</strong></h1>
+<pre><code class="hljs language-csharp">_characterController.Move(finalVel * Time.deltaTime);</code></pre><p>注意：</p>
+<p>Move 需要的是：</p>
+<pre><code class="hljs">位移
+不是速度</code></pre><p>所以：</p>
+<pre><code class="hljs">位移 = 速度 × 时间</code></pre><p>公式：</p>
+<p>s=vt</p>
+<hr>
+<h1><strong>十八、角色旋转</strong></h1>
+<hr>
+<h2><strong>为什么不直接瞬间旋转？</strong></h2>
+<p>直接：</p>
+<pre><code class="hljs language-csharp">transform.forward = moveDir;</code></pre><p>会：</p>
+<pre><code class="hljs">瞬间转头</code></pre><p>非常生硬。</p>
+<hr>
+<h2><strong>Quaternion.LookRotation</strong></h2>
+<pre><code class="hljs language-csharp">Quaternion targetRot = Quaternion.LookRotation(moveDir);</code></pre><p>作用：</p>
+<pre><code class="hljs">根据方向生成旋转</code></pre><hr>
+<h2><strong>Quaternion.Slerp</strong></h2>
+<pre><code class="hljs language-csharp">Quaternion.Slerp(
+    current,
+    target,
+    t
+)</code></pre><p>作用：</p>
+<pre><code class="hljs">球形插值旋转</code></pre><p>比普通 Lerp 更适合旋转。</p>
+<hr>
+<h1><strong>十九、为什么使用 sqrMagnitude</strong></h1>
+<pre><code class="hljs language-csharp">_moveInputRaw.sqrMagnitude &lt; <span class="hljs-number">0.01f</span></code></pre><p>而不是：</p>
+<pre><code class="hljs language-csharp">magnitude</code></pre><p>原因：</p>
+<pre><code class="hljs">sqrMagnitude 不需要开平方</code></pre><p>性能更高。</p>
+<hr>
+<h1><strong>二十、整个脚本的核心思想</strong></h1>
+<p>这个脚本本质上是：</p>
+<pre><code class="hljs">输入层
+    ↓
+方向转换层
+    ↓
+速度平滑层
+    ↓
+CharacterController移动层
+    ↓
+角色朝向层</code></pre><p>属于：</p>
+<pre><code class="hljs">标准第三人称角色控制器架构</code></pre><p>很多游戏：</p>
+<ul>
+<li>塞尔达</li>
+<li>原神</li>
+<li>MMO</li>
+<li>ACT</li>
+</ul>
+<p>底层思路都类似。</p>
+<pre><code class="hljs language-c#"><span class="hljs-keyword">using</span> UnityEngine;
+<span class="hljs-keyword">using</span> UnityEngine.InputSystem;
+
+<span class="hljs-keyword">namespace</span> <span class="hljs-title">Project.Gameplay.Player</span>
+{
+    <span class="hljs-comment"><span class="hljs-doctag">///</span> <span class="hljs-doctag">&lt;summary&gt;</span></span>
+    <span class="hljs-comment"><span class="hljs-doctag">///</span> 玩家基础移动控制器（Day 2 版本）</span>
+    <span class="hljs-comment"><span class="hljs-doctag">///</span> </span>
+    <span class="hljs-comment"><span class="hljs-doctag">///</span> 职责：</span>
+    <span class="hljs-comment"><span class="hljs-doctag">///</span> - 读取 Move/Run 输入</span>
+    <span class="hljs-comment"><span class="hljs-doctag">///</span> - 将输入转换为&quot;相对相机的世界方向&quot;</span>
+    <span class="hljs-comment"><span class="hljs-doctag">///</span> - 通过 CharacterController 执行平滑移动</span>
+    <span class="hljs-comment"><span class="hljs-doctag">///</span> - 角色朝向跟随移动方向插值旋转</span>
+    <span class="hljs-comment"><span class="hljs-doctag">///</span> </span>
+    <span class="hljs-comment"><span class="hljs-doctag">///</span> 不负责（后续 Day 接管）：</span>
+    <span class="hljs-comment"><span class="hljs-doctag">///</span> - 跳跃（Day 3 接入状态机）</span>
+    <span class="hljs-comment"><span class="hljs-doctag">///</span> - 冲刺、翻滚（Week 2）</span>
+    <span class="hljs-comment"><span class="hljs-doctag">///</span> - 完整重力 / 落地判定（Day 3 重构）</span>
+    <span class="hljs-comment"><span class="hljs-doctag">///</span> <span class="hljs-doctag">&lt;/summary&gt;</span></span>
+    [<span class="hljs-meta">RequireComponent(typeof(CharacterController))</span>]
+    <span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title">PlayerMovement</span> : <span class="hljs-title">MonoBehaviour</span>
+    {
+        <span class="hljs-comment">// ============ Inspector 参数 ============</span>
+        
+        [<span class="hljs-meta">Header(<span class="hljs-string">&quot;移动速度&quot;</span>)</span>]
+        [<span class="hljs-meta">Tooltip(<span class="hljs-string">&quot;走路速度（米/秒），手感参考：人类步行约 1.4 m/s&quot;</span>)</span>]
+        [<span class="hljs-meta">SerializeField</span>] <span class="hljs-keyword">private</span> <span class="hljs-built_in">float</span> walkSpeed = <span class="hljs-number">2.5f</span>;
+        
+        [<span class="hljs-meta">Tooltip(<span class="hljs-string">&quot;跑步速度（米/秒），手感参考：BotW 主角约 6 m/s&quot;</span>)</span>]
+        [<span class="hljs-meta">SerializeField</span>] <span class="hljs-keyword">private</span> <span class="hljs-built_in">float</span> runSpeed = <span class="hljs-number">5.5f</span>;
+        
+        [<span class="hljs-meta">Header(<span class="hljs-string">&quot;响应度&quot;</span>)</span>]
+        [<span class="hljs-meta">Tooltip(<span class="hljs-string">&quot;加速到目标速度的快慢，越大越敏捷（推荐 10-20）&quot;</span>)</span>]
+        [<span class="hljs-meta">SerializeField</span>] <span class="hljs-keyword">private</span> <span class="hljs-built_in">float</span> acceleration = <span class="hljs-number">15f</span>;
+        
+        [<span class="hljs-meta">Tooltip(<span class="hljs-string">&quot;转向插值速度，越大转得越快（推荐 8-15）&quot;</span>)</span>]
+        [<span class="hljs-meta">SerializeField</span>] <span class="hljs-keyword">private</span> <span class="hljs-built_in">float</span> rotationSpeed = <span class="hljs-number">12f</span>;
+        
+        [<span class="hljs-meta">Header(<span class="hljs-string">&quot;重力（简易，Day 3 会重构）&quot;</span>)</span>]
+        [<span class="hljs-meta">SerializeField</span>] <span class="hljs-keyword">private</span> <span class="hljs-built_in">float</span> gravity = <span class="hljs-number">-25f</span>;
+        
+        [<span class="hljs-meta">Header(<span class="hljs-string">&quot;引用&quot;</span>)</span>]
+        [<span class="hljs-meta">Tooltip(<span class="hljs-string">&quot;摄像机 Transform，移动方向相对此摄像机计算&quot;</span>)</span>]
+        [<span class="hljs-meta">SerializeField</span>] <span class="hljs-keyword">private</span> Transform cameraTransform;
+        
+        <span class="hljs-comment">// ============ 私有字段 ============</span>
+        
+        <span class="hljs-keyword">private</span> CharacterController _characterController;
+        <span class="hljs-keyword">private</span> PlayerInputActions _inputActions;
+        
+        <span class="hljs-comment">// 输入缓存</span>
+        <span class="hljs-keyword">private</span> Vector2 _moveInputRaw;
+        <span class="hljs-keyword">private</span> <span class="hljs-built_in">bool</span> _isRunning;
+        
+        <span class="hljs-comment">// 速度状态</span>
+        <span class="hljs-keyword">private</span> Vector3 _currentHorizontalVel;  <span class="hljs-comment">// 当前水平速度（已平滑）</span>
+        <span class="hljs-keyword">private</span> <span class="hljs-built_in">float</span> _verticalVel;             <span class="hljs-comment">// 垂直速度（重力累计）</span>
+        
+        <span class="hljs-comment">// ============ Unity 生命周期 ============</span>
+        
+        <span class="hljs-function"><span class="hljs-keyword">private</span> <span class="hljs-keyword">void</span> <span class="hljs-title">Awake</span>()</span>
+        {
+            _characterController = GetComponent&lt;CharacterController&gt;();
+            _inputActions = <span class="hljs-keyword">new</span> PlayerInputActions();
+            
+            <span class="hljs-comment">// 摄像机引用：Inspector 没填则尝试自动找 MainCamera</span>
+            <span class="hljs-keyword">if</span> (cameraTransform == <span class="hljs-literal">null</span> &amp;&amp; Camera.main != <span class="hljs-literal">null</span>)
+                cameraTransform = Camera.main.transform;
+        }
+        
+        <span class="hljs-function"><span class="hljs-keyword">private</span> <span class="hljs-keyword">void</span> <span class="hljs-title">OnEnable</span>()</span>
+        {
+            <span class="hljs-comment">// 启用 Player Action Map</span>
+            _inputActions.Player.Enable();
+            
+            <span class="hljs-comment">// 绑定输入回调</span>
+            _inputActions.Player.Move.performed += OnMove;
+            _inputActions.Player.Move.canceled  += OnMove;
+            _inputActions.Player.Run.performed  += OnRunStart;
+            _inputActions.Player.Run.canceled   += OnRunStop;
+        }
+        
+        <span class="hljs-function"><span class="hljs-keyword">private</span> <span class="hljs-keyword">void</span> <span class="hljs-title">OnDisable</span>()</span>
+        {
+            <span class="hljs-comment">// 关键：必须解绑，否则禁用/销毁后回调残留 → 报错</span>
+            _inputActions.Player.Move.performed -= OnMove;
+            _inputActions.Player.Move.canceled  -= OnMove;
+            _inputActions.Player.Run.performed  -= OnRunStart;
+            _inputActions.Player.Run.canceled   -= OnRunStop;
+            
+            _inputActions.Player.Disable();
+        }
+        
+        <span class="hljs-function"><span class="hljs-keyword">private</span> <span class="hljs-keyword">void</span> <span class="hljs-title">OnDestroy</span>()</span>
+        {
+            <span class="hljs-comment">// PlayerInputActions 实现了 IDisposable，主动释放</span>
+            _inputActions?.Dispose();
+        }
+        
+        <span class="hljs-function"><span class="hljs-keyword">private</span> <span class="hljs-keyword">void</span> <span class="hljs-title">Update</span>()</span>
+        {
+            ApplyHorizontalMovement();
+            ApplyGravity();
+            MoveCharacter();
+            ApplyRotation();
+        }
+        
+        <span class="hljs-comment">// ============ 输入回调 ============</span>
+        
+        <span class="hljs-function"><span class="hljs-keyword">private</span> <span class="hljs-keyword">void</span> <span class="hljs-title">OnMove</span>(<span class="hljs-params">InputAction.CallbackContext ctx</span>)</span>
+        {
+            <span class="hljs-comment">// performed 和 canceled 都进这里，canceled 时 ReadValue 返回 0</span>
+            _moveInputRaw = ctx.ReadValue&lt;Vector2&gt;();
+        }
+        
+        <span class="hljs-function"><span class="hljs-keyword">private</span> <span class="hljs-keyword">void</span> <span class="hljs-title">OnRunStart</span>(<span class="hljs-params">InputAction.CallbackContext ctx</span>)</span> =&gt; _isRunning = <span class="hljs-literal">true</span>;
+        <span class="hljs-function"><span class="hljs-keyword">private</span> <span class="hljs-keyword">void</span> <span class="hljs-title">OnRunStop</span>(<span class="hljs-params">InputAction.CallbackContext ctx</span>)</span>  =&gt; _isRunning = <span class="hljs-literal">false</span>;
+        
+        <span class="hljs-comment">// ============ 移动主逻辑 ============</span>
+        
+        <span class="hljs-comment"><span class="hljs-doctag">///</span> <span class="hljs-doctag">&lt;summary&gt;</span></span>
+        <span class="hljs-comment"><span class="hljs-doctag">///</span> 计算并平滑水平方向速度</span>
+        <span class="hljs-comment"><span class="hljs-doctag">///</span> <span class="hljs-doctag">&lt;/summary&gt;</span></span>
+        <span class="hljs-function"><span class="hljs-keyword">private</span> <span class="hljs-keyword">void</span> <span class="hljs-title">ApplyHorizontalMovement</span>()</span>
+        {
+            <span class="hljs-comment">// 1. 输入 → 相对相机的世界方向</span>
+            Vector3 desiredDir = CalcCameraRelativeDirection(_moveInputRaw);
+            
+            <span class="hljs-comment">// 2. 目标速度向量</span>
+            <span class="hljs-built_in">float</span> targetSpeed = _isRunning ? runSpeed : walkSpeed;
+            Vector3 targetVel = desiredDir * targetSpeed;
+            
+            <span class="hljs-comment">// 3. 插值平滑（避免突变 → 手感&quot;软&quot;也避免太硬 → 手感&quot;飘&quot;）</span>
+            _currentHorizontalVel = Vector3.Lerp(
+                _currentHorizontalVel,
+                targetVel,
+                acceleration * Time.deltaTime
+            );
+        }
+        
+        <span class="hljs-comment"><span class="hljs-doctag">///</span> <span class="hljs-doctag">&lt;summary&gt;</span></span>
+        <span class="hljs-comment"><span class="hljs-doctag">///</span> 简易重力：贴地时小负值，离地时累加</span>
+        <span class="hljs-comment"><span class="hljs-doctag">///</span> Day 3 会重构成跳跃专用 PlayerJump</span>
+        <span class="hljs-comment"><span class="hljs-doctag">///</span> <span class="hljs-doctag">&lt;/summary&gt;</span></span>
+        <span class="hljs-function"><span class="hljs-keyword">private</span> <span class="hljs-keyword">void</span> <span class="hljs-title">ApplyGravity</span>()</span>
+        {
+            <span class="hljs-keyword">if</span> (_characterController.isGrounded &amp;&amp; _verticalVel &lt; <span class="hljs-number">0f</span>)
+            {
+                <span class="hljs-comment">// 贴地：保持一个微小负速度，让 CharacterController.isGrounded 稳定</span>
+                _verticalVel = <span class="hljs-number">-2f</span>;
+            }
+            <span class="hljs-keyword">else</span>
+            {
+                _verticalVel += gravity * Time.deltaTime;
+            }
+        }
+        
+        <span class="hljs-comment"><span class="hljs-doctag">///</span> <span class="hljs-doctag">&lt;summary&gt;</span></span>
+        <span class="hljs-comment"><span class="hljs-doctag">///</span> 合成最终速度并执行 CharacterController 移动</span>
+        <span class="hljs-comment"><span class="hljs-doctag">///</span> <span class="hljs-doctag">&lt;/summary&gt;</span></span>
+        <span class="hljs-function"><span class="hljs-keyword">private</span> <span class="hljs-keyword">void</span> <span class="hljs-title">MoveCharacter</span>()</span>
+        {
+            Vector3 finalVel = _currentHorizontalVel;
+            finalVel.y = _verticalVel;
+            
+            <span class="hljs-comment">// CharacterController.Move 接收&quot;本帧位移量&quot;，所以要 * deltaTime</span>
+            _characterController.Move(finalVel * Time.deltaTime);
+        }
+        
+        <span class="hljs-comment"><span class="hljs-doctag">///</span> <span class="hljs-doctag">&lt;summary&gt;</span></span>
+        <span class="hljs-comment"><span class="hljs-doctag">///</span> 角色面向跟随移动方向旋转</span>
+        <span class="hljs-comment"><span class="hljs-doctag">///</span> <span class="hljs-doctag">&lt;/summary&gt;</span></span>
+        <span class="hljs-function"><span class="hljs-keyword">private</span> <span class="hljs-keyword">void</span> <span class="hljs-title">ApplyRotation</span>()</span>
+        {
+            <span class="hljs-comment">// 没有输入时不强制旋转（角色保持原朝向，避免抖动）</span>
+            <span class="hljs-keyword">if</span> (_moveInputRaw.sqrMagnitude &lt; <span class="hljs-number">0.01f</span>) <span class="hljs-keyword">return</span>;
+            
+            Vector3 moveDir = CalcCameraRelativeDirection(_moveInputRaw);
+            <span class="hljs-keyword">if</span> (moveDir.sqrMagnitude &lt; <span class="hljs-number">0.01f</span>) <span class="hljs-keyword">return</span>;
+            
+            <span class="hljs-comment">// Slerp 插值到目标朝向</span>
+            Quaternion targetRot = Quaternion.LookRotation(moveDir);
+            transform.rotation = Quaternion.Slerp(
+                transform.rotation,
+                targetRot,
+                rotationSpeed * Time.deltaTime
+            );
+        }
+        
+        <span class="hljs-comment">// ============ 工具方法 ============</span>
+        
+        <span class="hljs-comment"><span class="hljs-doctag">///</span> <span class="hljs-doctag">&lt;summary&gt;</span></span>
+        <span class="hljs-comment"><span class="hljs-doctag">///</span> 把&quot;摇杆输入 (x, y)&quot;转换为&quot;相对相机视角的世界方向&quot;</span>
+        <span class="hljs-comment"><span class="hljs-doctag">///</span> </span>
+        <span class="hljs-comment"><span class="hljs-doctag">///</span> 原理：</span>
+        <span class="hljs-comment"><span class="hljs-doctag">///</span> 1. 取相机的 forward / right 向量</span>
+        <span class="hljs-comment"><span class="hljs-doctag">///</span> 2. 去掉 Y 分量（相机俯仰时不让角色走向天空/地下）</span>
+        <span class="hljs-comment"><span class="hljs-doctag">///</span> 3. 归一化后线性组合</span>
+        <span class="hljs-comment"><span class="hljs-doctag">///</span> </span>
+        <span class="hljs-comment"><span class="hljs-doctag">///</span> 这是第三人称游戏移动的标准实现</span>
+        <span class="hljs-comment"><span class="hljs-doctag">///</span> <span class="hljs-doctag">&lt;/summary&gt;</span></span>
+        <span class="hljs-function"><span class="hljs-keyword">private</span> Vector3 <span class="hljs-title">CalcCameraRelativeDirection</span>(<span class="hljs-params">Vector2 input</span>)</span>
+        {
+            <span class="hljs-comment">// 容错：没设置相机时退化为世界方向</span>
+            <span class="hljs-keyword">if</span> (cameraTransform == <span class="hljs-literal">null</span>)
+                <span class="hljs-keyword">return</span> <span class="hljs-keyword">new</span> Vector3(input.x, <span class="hljs-number">0f</span>, input.y);
+            
+            Vector3 camForward = cameraTransform.forward;
+            Vector3 camRight   = cameraTransform.right;
+            
+            <span class="hljs-comment">// 投影到水平面</span>
+            camForward.y = <span class="hljs-number">0f</span>;
+            camRight.y   = <span class="hljs-number">0f</span>;
+            camForward.Normalize();
+            camRight.Normalize();
+            
+            <span class="hljs-comment">// y 输入是&quot;前后&quot;，x 输入是&quot;左右&quot;</span>
+            <span class="hljs-keyword">return</span> camForward * input.y + camRight * input.x;
+        }
+    }
+}</code></pre></div>
+    </article>
+    </main>
+  </div>
+  
+</body>
+</html>
