@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0d101a">
+  <meta name="description" content="本笔记从最简单的水平移动开始，逐步实现加减速、重力、跳跃和可变跳跃高度，并将输入读取与运动计算拆分为两个独立脚本。">
+  <title>Unity 角色控制与动作系统：基础角色移动 · Tina's Devlog</title>
+  <link rel="icon" type="image/svg+xml" href="../../../campfire.svg">
+  <link rel="stylesheet" href="../../../vendor/highlight/github-dark.min.css">
+  <link id="site-style" rel="stylesheet" href="../../../style.css">
+  <script src="../../../site.js" defer></script>
+</head>
+<body id="top">
+  <a class="skip" href="#main">跳到内容</a>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="../../../"><img src="../../../campfire.svg" width="34" height="34" alt="">Tina's Devlog</a>
+      <nav id="navigation" aria-label="主导航">
+        <a href="../../../">首页</a>
+        <a href="../../../archive/">归档</a>
+        <a href="../../../about/">关于我</a>
+      </nav>
+      <div class="actions">
+        <button class="icon-button" type="button" id="open-search" aria-label="搜索笔记" aria-haspopup="dialog" title="搜索笔记 (⌘ / Ctrl + K)"><svg aria-hidden="true" class="icon search" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="7.4"/><path d="m16 16 5 5"/></svg></button>
+        <a class="icon-button" href="https://github.com/tableview58" target="_blank" rel="noopener" aria-label="Tina 的 GitHub" title="GitHub"><svg aria-hidden="true" class="icon github" viewBox="0 0 24 24" width="24" height="24" ><path fill="currentColor" d="M12 .7a11.6 11.6 0 0 0-3.67 22.6c.58.1.8-.25.8-.55v-2.16c-3.24.7-3.93-1.36-3.93-1.36-.53-1.35-1.3-1.7-1.3-1.7-1.05-.72.08-.7.08-.7 1.17.08 1.79 1.2 1.79 1.2 1.04 1.78 2.73 1.27 3.4.97.1-.75.4-1.26.74-1.55-2.59-.3-5.31-1.3-5.31-5.76 0-1.28.46-2.32 1.2-3.14-.12-.3-.52-1.49.12-3.1 0 0 .98-.31 3.2 1.2a11 11 0 0 1 5.83 0c2.23-1.5 3.2-1.2 3.2-1.2.64 1.61.24 2.8.12 3.1a4.52 4.52 0 0 1 1.2 3.14c0 4.48-2.74 5.46-5.34 5.75.42.37.8 1.08.8 2.18v3.14c0 .3.21.66.8.55A11.6 11.6 0 0 0 12 .7Z"/></svg></a>
+        <button type="button" class="icon-button" id="open-menu" aria-label="菜单" aria-controls="navigation" aria-expanded="false"><svg aria-hidden="true" class="icon menu" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg><svg aria-hidden="true" class="icon close" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
+      </div>
+    </div>
+  </header>
+  <main id="main"><div class="reading-progress" aria-hidden="true"></div>
+  <div class="container reader">
+    <a class="back-link" href="../../../archive/"><svg aria-hidden="true" class="icon back" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4m7 7-7-7 7-7"/></svg> 笔记归档</a>
+    <article>
+      <header class="post-heading">
+        <div class="meta">
+    <span class="number">DEVLOG 01</span>
+    <time datetime="2026-12-17"><svg aria-hidden="true" class="icon calendar" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7.5 3v4m9-4v4M3 10h18"/></svg>2026.12.17</time>
+    <span><svg aria-hidden="true" class="icon clock" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg>24 分钟阅读</span>
+  </div>
+        <h1>Unity 角色控制与动作系统：<span class="subtitle">基础角色移动</span></h1>
+        <ul class="tags" aria-label="文章标签"><li>Unity</li><li>C#</li><li>角色控制</li></ul>
+      </header>
+      <div class="reading-layout">
+        <nav class="toc" aria-label="文章目录">
+          <div><svg aria-hidden="true" class="icon list" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h12M9 12h12M9 18h12M3 6h1m-1 6h1m-1 6h1"/></svg> 本文目录</div><a href="#section-1">1. 角色移动的技术方案</a><a href="#section-2">2. 最简单的角色移动</a><a href="#section-3">3. 输入层与运动层分离</a><a href="#section-4">4. 限制斜向移动速度</a><a href="#section-5">5. 实现加速度与减速度</a><a href="#section-6">6. 重力与下落</a><a href="#section-7">7. 跳跃</a><a href="#section-8">8. 可变跳跃高度</a><a href="#section-9">9. 统一运动更新与请求缓存</a><a href="#section-10">10. 完整代码</a><a href="#section-11">11. 当前实现的局限性</a>
+        </nav>
+        <div class="markdown"><p>本笔记从最简单的水平移动开始，逐步实现加减速、重力、跳跃和可变跳跃高度，并将输入读取与运动计算拆分为两个独立脚本。</p>
+<h2 id="section-1">1. 角色移动的技术方案</h2><p>Unity 中常见的角色移动方案有以下三种：</p>
+<table>
+<thead>
+<tr>
+<th>方案</th>
+<th>运动计算</th>
+<th>碰撞与重力</th>
+<th>适用场景</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Transform</td>
+<td>开发者直接修改位置</td>
+<td>不会自动限制请求位移，需要自行处理；无自动重力</td>
+<td>简单移动、不需要碰撞限制的对象</td>
+</tr>
+<tr>
+<td>Rigidbody</td>
+<td>开发者与物理系统共同控制</td>
+<td>非运动学刚体可以受重力、力和碰撞影响</td>
+<td>强调真实物理交互的角色</td>
+</tr>
+<tr>
+<td>CharacterController</td>
+<td>开发者计算位移</td>
+<td>提供碰撞限制、台阶和斜坡处理；无自动重力</td>
+<td>强调操作响应和运动可控性的角色</td>
+</tr>
+</tbody></table>
+<p>直接修改 Transform 并不代表无法检测碰撞，而是这种移动方式本身不会根据障碍物自动限制位移。Rigidbody 也有运动学（Kinematic）模式，不是所有刚体都会受到普通外力驱动。</p>
+<h3>为什么选择 CharacterController？</h3><p>当前需要角色能够响应玩家输入、被障碍物阻挡，并自由控制移动速度、加速度和跳跃高度。后续还需要实现冲刺、攻击期间的移动限制等功能，因此相比真实的物理模拟，当前更强调运动的可控性。</p>
+<p>CharacterController 提供基础碰撞移动能力，但不会自动计算重力、惯性或爆炸击退。这些运动效果由开发者自行设计。</p>
+<p>官方文档：<a href="https://docs.unity3d.com/ScriptReference/CharacterController.html">CharacterController</a></p>
+<h2 id="section-2">2. 最简单的角色移动</h2><p>首先实现 WASD 控制角色在 XZ 平面移动。</p>
+<div class="code-block"><div class="code-bar"><span>C#</span>
+      <button type="button" class="copy-code">复制代码</button></div><pre><code class="hljs"><span class="hljs-keyword">using</span> UnityEngine;
+
+[<span class="hljs-meta">RequireComponent(typeof(CharacterController))</span>]
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title">Player</span> : <span class="hljs-title">MonoBehaviour</span>
+{
+    CharacterController _cc;
+
+    <span class="hljs-function"><span class="hljs-keyword">void</span> <span class="hljs-title">Awake</span>()</span>
+    {
+        _cc = GetComponent&lt;CharacterController&gt;();
+    }
+
+    <span class="hljs-function"><span class="hljs-keyword">void</span> <span class="hljs-title">Update</span>()</span>
+    {
+        <span class="hljs-built_in">float</span> x = Input.GetAxisRaw(<span class="hljs-string">&quot;Horizontal&quot;</span>);
+        <span class="hljs-built_in">float</span> z = Input.GetAxisRaw(<span class="hljs-string">&quot;Vertical&quot;</span>);
+        Vector3 direction = <span class="hljs-keyword">new</span> Vector3(x, <span class="hljs-number">0f</span>, z);
+
+        _cc.Move(direction * <span class="hljs-number">6f</span> * Time.deltaTime);
+    }
+}</code></pre></div><p><code>Awake()</code> 用于获取组件引用，<code>RequireComponent</code> 用于声明脚本所需的组件依赖。</p>
+<h3>2.1 CharacterController.Move()</h3><p><code>Move()</code> 接收的是本次希望产生的<strong>位移向量</strong>，不是速度。例如 <code>Move(new Vector3(0, 0, 1))</code> 表示希望沿世界 Z 轴正方向移动一个 Unity 单位。如果遇到障碍物，实际位移可能小于请求位移。</p>
+<p>在匀速运动且方向为单位向量时：</p>
+<div class="code-block"><div class="code-bar"><span>text</span>
+      <button type="button" class="copy-code">复制代码</button></div><pre><code class="hljs">位移向量 = 方向 × 速率 × 时间
+速度向量 = 方向 × 速率
+位移向量 = 速度向量 × 时间</code></pre></div><p>当速度随时间变化时，代码通过较短的时间步长近似计算每一步的位移。</p>
+<h3>2.2 为什么乘以 Time.deltaTime？</h3><p><code>Time.deltaTime</code> 表示帧之间经过的游戏时间，单位是秒。如果希望每秒移动 6 个单位，就需要将速度转换为当前帧的位移。</p>
+<table>
+<thead>
+<tr>
+<th>帧率</th>
+<th align="right">不乘 dt 的每秒位移</th>
+<th align="right">乘 dt 的每帧位移</th>
+<th align="right">乘 dt 的每秒位移</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>30 FPS</td>
+<td align="right">180</td>
+<td align="right">0.2</td>
+<td align="right">6</td>
+</tr>
+<tr>
+<td>60 FPS</td>
+<td align="right">360</td>
+<td align="right">0.1</td>
+<td align="right">6</td>
+</tr>
+<tr>
+<td>120 FPS</td>
+<td align="right">720</td>
+<td align="right">0.05</td>
+<td align="right">6</td>
+</tr>
+</tbody></table>
+<p>以上假设单位方向、稳定帧率且没有碰撞。乘以 dt 可以避免匀速移动速度直接依赖帧率，但不意味着所有离散运动在不同时间步长下完全一致。</p>
+<h3>2.3 按键如何转换为移动方向？</h3><p>默认旧版 Input Manager 配置下，W/S 对应 Z 轴正负方向，D/A 对应 X 轴正负方向。</p>
+<div class="code-block"><div class="code-bar"><span>C#</span>
+      <button type="button" class="copy-code">复制代码</button></div><pre><code class="hljs"><span class="hljs-built_in">float</span> x = Input.GetAxisRaw(<span class="hljs-string">&quot;Horizontal&quot;</span>);
+<span class="hljs-built_in">float</span> z = Input.GetAxisRaw(<span class="hljs-string">&quot;Vertical&quot;</span>);
+Vector3 direction = <span class="hljs-keyword">new</span> Vector3(x, <span class="hljs-number">0f</span>, z);</code></pre></div><p>键盘轴的原始输入通常为 -1、0、1。<code>GetAxis()</code> 对键盘输入提供平滑过渡，而 <code>GetAxisRaw()</code> 不进行这种平滑。由于后续由运动层自行控制加速度，因此选择后者，避免两层平滑叠加。</p>
+<p>当前移动方向属于<strong>世界坐标系</strong>，不会随角色朝向或摄像机旋转而变化。摄像机相对移动属于后续功能。</p>
+<h2 id="section-3">3. 输入层与运动层分离</h2><p>随着需求增加，将输入和运动计算写在同一个脚本中会增加耦合。</p>
+<ul>
+<li><code>PlayerInputController</code>：读取输入、生成操作意图、发送请求。</li>
+<li><code>CharacterMotor</code>：接收意图、检查运动状态、计算速度并执行移动。</li>
+</ul>
+<p>玩家按下 W 只表示希望移动，不代表角色一定能移动。例如眩晕状态可以由运动层拒绝该请求。CharacterMotor 主要负责运动，不应逐渐承担所有攻击、背包等角色业务逻辑。</p>
+<p>运动层提供接口：</p>
+<div class="code-block"><div class="code-bar"><span>C#</span>
+      <button type="button" class="copy-code">复制代码</button></div><pre><code class="hljs">Vector3 _moveIntent;
+
+<span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-keyword">void</span> <span class="hljs-title">SetMoveDirection</span>(<span class="hljs-params">Vector3 worldDir</span>)</span>
+{
+    _moveIntent = worldDir;
+}</code></pre></div><p>输入层每帧读取并发送方向：</p>
+<div class="code-block"><div class="code-bar"><span>C#</span>
+      <button type="button" class="copy-code">复制代码</button></div><pre><code class="hljs"><span class="hljs-function"><span class="hljs-keyword">void</span> <span class="hljs-title">Update</span>()</span>
+{
+    <span class="hljs-built_in">float</span> x = Input.GetAxisRaw(<span class="hljs-string">&quot;Horizontal&quot;</span>);
+    <span class="hljs-built_in">float</span> z = Input.GetAxisRaw(<span class="hljs-string">&quot;Vertical&quot;</span>);
+    motor.SetMoveDirection(<span class="hljs-keyword">new</span> Vector3(x, <span class="hljs-number">0f</span>, z));
+}</code></pre></div><p>运动层保存最新意图并执行移动：</p>
+<div class="code-block"><div class="code-bar"><span>C#</span>
+      <button type="button" class="copy-code">复制代码</button></div><pre><code class="hljs"><span class="hljs-function"><span class="hljs-keyword">void</span> <span class="hljs-title">Update</span>()</span>
+{
+    _cc.Move(_moveIntent * maxSpeed * Time.deltaTime);
+}</code></pre></div><h2 id="section-4">4. 限制斜向移动速度</h2><p>同时按下 W 和 D 时，输入为 <code>(1, 0, 1)</code>，向量长度为：</p>
+<div class="code-block"><div class="code-bar"><span>text</span>
+      <button type="button" class="copy-code">复制代码</button></div><pre><code class="hljs">√(1² + 0² + 1²) = √2 ≈ 1.414</code></pre></div><p>如果最大速度为 6，未经限制的斜向速度约为 8.49，比单方向快约 41.4%。因此需要限制移动意图的长度。</p>
+<div class="code-block"><div class="code-bar"><span>C#</span>
+      <button type="button" class="copy-code">复制代码</button></div><pre><code class="hljs"><span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-keyword">void</span> <span class="hljs-title">SetMoveDirection</span>(<span class="hljs-params">Vector3 worldDir</span>)</span>
+{
+    worldDir.y = <span class="hljs-number">0f</span>;
+
+    <span class="hljs-keyword">if</span> (worldDir.sqrMagnitude &gt; <span class="hljs-number">1f</span>)
+        worldDir.Normalize();
+
+    _moveIntent = worldDir;
+}</code></pre></div><p><code>magnitude</code> 是向量长度，<code>sqrMagnitude</code> 是长度的平方。判断是否超过 1 时无需开平方。</p>
+<p>归一化会保留方向并将非零向量长度变为 1。为什么不对所有输入直接归一化？因为手柄可能只提供长度为 0.5 的输入，此时应保留半速移动的能力。当前方案只限制上限，保留输入强度。</p>
+<p>统一在 CharacterMotor 接口中处理，可保证不同调用者都遵守相同的运动约束，无需在输入层重复处理。</p>
+<h2 id="section-5">5. 实现加速度与减速度</h2><p>直接使用 <code>_moveIntent * maxSpeed</code> 会使速度在按下按键时瞬间达到目标，松开时瞬间归零。如果希望角色拥有渐进式的运动效果，需要保存当前速度，并限制其变化量。这是人为设计的运动惯性效果，并非真实的质量与受力模拟。</p>
+<div class="code-block"><div class="code-bar"><span>C#</span>
+      <button type="button" class="copy-code">复制代码</button></div><pre><code class="hljs">Vector3 _velocity;
+<span class="hljs-built_in">float</span> acceleration = <span class="hljs-number">40f</span>;</code></pre></div><p>目标速度表示希望达到的速度，当前速度表示运动系统保存的速度：</p>
+<div class="code-block"><div class="code-bar"><span>C#</span>
+      <button type="button" class="copy-code">复制代码</button></div><pre><code class="hljs">Vector3 targetVelocity = _moveIntent * maxSpeed;</code></pre></div><table>
+<thead>
+<tr>
+<th>方法</th>
+<th>特点</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>直接赋值</td>
+<td>立即达到目标</td>
+</tr>
+<tr>
+<td>Vector3.Lerp</td>
+<td>根据比例插值，反复使用固定比例通常先快后慢</td>
+</tr>
+<tr>
+<td>Vector3.MoveTowards</td>
+<td>限制每次向量变化量，不越过目标</td>
+</tr>
+<tr>
+<td>Vector3.SmoothDamp</td>
+<td>通过平滑时间及内部状态实现类似阻尼的过渡</td>
+</tr>
+</tbody></table>
+<p>当前需要明确限制每秒速度变化量，因此选择 MoveTowards。</p>
+<div class="code-block"><div class="code-bar"><span>C#</span>
+      <button type="button" class="copy-code">复制代码</button></div><pre><code class="hljs"><span class="hljs-function"><span class="hljs-keyword">void</span> <span class="hljs-title">Update</span>()</span>
+{
+    <span class="hljs-built_in">float</span> dt = Time.deltaTime;
+    Vector3 targetVelocity = _moveIntent * maxSpeed;
+    _velocity = Vector3.MoveTowards(_velocity, targetVelocity, acceleration * dt);
+    _cc.Move(_velocity * dt);
+}</code></pre></div><h3>5.1 为什么 acceleration 设为 40？</h3><p>速度变化量 = 加速度 × 时间。假设 1 Unity 单位为 1 米，最大速度为 6 m/s，则理论加速时间为 <code>6 / 40 = 0.15 s</code>。</p>
+<p>以 0.02 秒固定步长为例，每次最多改变 0.8 m/s，速度依次为 0、0.8、1.6、2.4、3.2、4.0、4.8、5.6、6.0，实际经过 8 步即 0.16 秒达到目标。</p>
+<p>40 并非 Unity 的标准加速度，而是根据期望的响应时间选择的游戏参数。</p>
+<h3>5.2 为什么不单独计算减速度？</h3><p>松开按键后 <code>_moveIntent</code> 变为零，目标速度也变为零，MoveTowards 会使当前速度逐渐趋近零。</p>
+<p>目前加速、减速和转向共用一个参数。从正向 6 m/s 切换到反向 6 m/s，理论上需要 <code>12 / 40 = 0.3 s</code>。后续若需要独立调整刹车和转向手感，可以再拆分参数。</p>
+<h2 id="section-6">6. 重力与下落</h2><p>角色离开地面支撑时应自然下落，包括跳跃、走出平台和出生在空中等情况。CharacterController.Move 不会自动施加重力，因此需要自行计算垂直速度。</p>
+<div class="code-block"><div class="code-bar"><span>text</span>
+      <button type="button" class="copy-code">复制代码</button></div><pre><code class="hljs">v = v0 + a × t</code></pre></div><div class="code-block"><div class="code-bar"><span>C#</span>
+      <button type="button" class="copy-code">复制代码</button></div><pre><code class="hljs"><span class="hljs-built_in">float</span> gravity = <span class="hljs-number">-20f</span>;
+_velocity.y += gravity * dt;</code></pre></div><p>地球表面的重力加速度约为 9.81 m/s²。Unity 默认三维物理重力通常为 <code>(0, -9.81, 0)</code>，可通过 <code>Physics.gravity</code> 读取或设置。但当前角色使用独立的 gravity 参数。</p>
+<h3>6.1 为什么重力也要乘以 dt？</h3><p>假设 gravity = -20 m/s²，dt = 0.02 s，每一步垂直速度变化为 -0.4 m/s。从静止开始，速度依次为 -0.4、-0.8、-1.2 m/s 等。</p>
+<div class="code-block"><div class="code-bar"><span>C#</span>
+      <button type="button" class="copy-code">复制代码</button></div><pre><code class="hljs">_velocity.y += gravity * dt; <span class="hljs-comment">// 加速度转换为速度变化量</span>
+_cc.Move(_velocity * dt);   <span class="hljs-comment">// 速度转换为本次位移</span></code></pre></div><p>两次乘 dt 的计算目的不同。先更新速度，再使用更新后的速度计算位移，属于半隐式欧拉积分，是对连续运动的离散近似。</p>
+<h3>6.2 为什么选择 -20 而不是 -9.81？</h3><p>无碰撞、恒定重力、完整跳跃且落回起跳高度时，连续运动的理论公式为：</p>
+<div class="code-block"><div class="code-bar"><span>text</span>
+      <button type="button" class="copy-code">复制代码</button></div><pre><code class="hljs">最大高度 h = v0² / (2 × |g|)
+到达最高点时间 = v0 / |g|
+滞空时间 T = 2 × v0 / |g|</code></pre></div><p>假设起跳速度为 7 m/s：</p>
+<table>
+<thead>
+<tr>
+<th align="right">重力 (m/s²)</th>
+<th align="right">理论高度 (m)</th>
+<th align="right">理论滞空时间 (s)</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="right">-5</td>
+<td align="right">4.90</td>
+<td align="right">2.80</td>
+</tr>
+<tr>
+<td align="right">-9.81</td>
+<td align="right">2.50</td>
+<td align="right">1.43</td>
+</tr>
+<tr>
+<td align="right">-15</td>
+<td align="right">1.63</td>
+<td align="right">0.93</td>
+</tr>
+<tr>
+<td align="right">-20</td>
+<td align="right">1.23</td>
+<td align="right">0.70</td>
+</tr>
+<tr>
+<td align="right">-30</td>
+<td align="right">0.82</td>
+<td align="right">0.47</td>
+</tr>
+<tr>
+<td align="right">-50</td>
+<td align="right">0.49</td>
+<td align="right">0.28</td>
+</tr>
+</tbody></table>
+<p>当前选择 -20 是为了获得较紧凑的跳跃手感，而不是为了模拟真实重力。也可以先确定期望高度 h 和上升时间 t，再通过 <code>|g| = 2h / t²</code>、<code>v0 = 2h / t</code> 反推参数。实际结果还会受到时间步长和碰撞影响。</p>
+<h3>6.3 问题：水平加速度干扰垂直速度</h3><p>之前直接对整个 <code>_velocity</code> 使用 MoveTowards，而目标速度的 Y 分量始终为零。这会让垂直速度逐渐趋向零，并占用水平加速度的变化额度，干扰跳跃和下落。</p>
+<p>因此将水平与垂直速度分开计算：</p>
+<div class="code-block"><div class="code-bar"><span>C#</span>
+      <button type="button" class="copy-code">复制代码</button></div><pre><code class="hljs">Vector3 targetHorizontal = _moveIntent * maxSpeed;
+Vector3 horizontal = <span class="hljs-keyword">new</span> Vector3(_velocity.x, <span class="hljs-number">0f</span>, _velocity.z);
+horizontal = Vector3.MoveTowards(horizontal, targetHorizontal, acceleration * dt);
+_velocity.x = horizontal.x;
+_velocity.z = horizontal.z;
+
+_velocity.y += gravity * dt;
+_cc.Move(_velocity * dt);</code></pre></div><p>XZ 由移动意图决定，Y 由重力与跳跃决定，最终合并为一次位移请求。</p>
+<h3>6.4 问题：落地后垂直速度继续累计</h3><p>CharacterController 可以阻止角色穿过地面，但不会替我们修改内部保存的 <code>_velocity</code>。如果始终累加负重力，Y 分量会不断减小，下落速率的绝对值不断增大。</p>
+<div class="code-block"><div class="code-bar"><span>C#</span>
+      <button type="button" class="copy-code">复制代码</button></div><pre><code class="hljs"><span class="hljs-keyword">if</span> (_cc.isGrounded &amp;&amp; _velocity.y &lt;= <span class="hljs-number">0f</span>)
+    _velocity.y = <span class="hljs-number">-2f</span>;
+<span class="hljs-keyword">else</span>
+    _velocity.y += gravity * dt;</code></pre></div><p><code>isGrounded</code> 表示最近一次移动是否接触下方地面，并非独立实时地面检测。这里通常读取上一步 Move 的结果。</p>
+<p>判断 <code>_velocity.y &lt;= 0f</code> 是为了避免覆盖刚刚设置的正向起跳速度。将接地速度设置为 -2 而不是零，是为了持续请求较小的向下位移，帮助维持接地。例如 dt = 0.02 时请求向下移动 0.04 米。</p>
+<p>-2 是可调的贴地速度，并不能保证所有斜坡、台阶都能稳定贴地。实际效果还与碰撞体配置和地形有关。</p>
+<h2 id="section-7">7. 跳跃</h2><p>需求：按下空格时立即起跳，并且只能在地面起跳。</p>
+<p>跳跃不是直接增加角色高度，而是设置向上的初始速度，再由重力持续改变速度，形成自然的上升和下落过程。</p>
+<div class="code-block"><div class="code-bar"><span>C#</span>
+      <button type="button" class="copy-code">复制代码</button></div><pre><code class="hljs">[<span class="hljs-meta">SerializeField</span>] <span class="hljs-built_in">float</span> jumpSpeed = <span class="hljs-number">7f</span>;
+
+<span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-keyword">void</span> <span class="hljs-title">RequestJump</span>()</span>
+{
+    <span class="hljs-keyword">if</span> (_cc.isGrounded)
+        _velocity.y = jumpSpeed;
+}</code></pre></div><p>输入层只发送请求：</p>
+<div class="code-block"><div class="code-bar"><span>C#</span>
+      <button type="button" class="copy-code">复制代码</button></div><pre><code class="hljs"><span class="hljs-keyword">if</span> (Input.GetButtonDown(<span class="hljs-string">&quot;Jump&quot;</span>))
+    motor.RequestJump();</code></pre></div><p><code>GetButtonDown</code> 仅表示按下事件，而 <code>GetButton</code> 在按住期间持续返回 true。后者如果直接用于起跳，可能导致按住空格落地后自动再次跳跃。</p>
+<p>当前执行顺序中，起跳当步还会计算重力，因此首次用于位移的垂直速度为 <code>7 - 20 × 0.02 = 6.6 m/s</code>。理想离散计算下完整跳跃高度约为 1.156 米，而不是连续公式的 1.225 米。这属于当前积分方式的结果。</p>
+<h2 id="section-8">8. 可变跳跃高度</h2><p>需求：轻按空格时短跳，长按时达到完整高度。</p>
+<table>
+<thead>
+<tr>
+<th>方案</th>
+<th>实现思路</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>蓄力跳跃</td>
+<td>根据按住时间决定起跳速度，通常松开时起跳</td>
+</tr>
+<tr>
+<td>改变重力</td>
+<td>松开按键后增大上升阶段的向下加速度</td>
+</tr>
+<tr>
+<td>削减上升速度</td>
+<td>松开按键时立即降低当前向上速度</td>
+</tr>
+<tr>
+<td>持续提供上升能力</td>
+<td>按住期间在限定时间内提供额外上升速度或加速度</td>
+</tr>
+</tbody></table>
+<p>当前要求按下立即起跳，因此采用削减上升速度的方式：</p>
+<div class="code-block"><div class="code-bar"><span>C#</span>
+      <button type="button" class="copy-code">复制代码</button></div><pre><code class="hljs"><span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-keyword">void</span> <span class="hljs-title">RequestJumpCut</span>()</span>
+{
+    <span class="hljs-keyword">if</span> (_velocity.y &gt; <span class="hljs-number">0f</span>)
+        _velocity.y *= <span class="hljs-number">0.5f</span>;
+}</code></pre></div><p>只在上升阶段处理，避免改变已经下落的速度。速度减半并不代表总跳跃高度减半：在恒定重力下，剩余上升高度与当前速度平方成正比。例如当前速度为 4 m/s、重力为 -20 时，剩余高度为 0.4 米；速度减为 2 m/s 后，剩余高度为 0.1 米。已经上升的高度不受影响。</p>
+<p><code>RequestJumpCut</code> 比原来的 <code>CancelJump</code> 更准确地表达削减上升过程，而不是取消已经发生的跳跃。</p>
+<h2 id="section-9">9. 统一运动更新与请求缓存</h2><p>之前的示例均在 Update 中执行运动，最终实现选择 FixedUpdate 统一计算。</p>
+<table>
+<thead>
+<tr>
+<th>生命周期</th>
+<th>特点</th>
+<th>当前用途</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Update</td>
+<td>随渲染帧执行</td>
+<td>读取输入</td>
+</tr>
+<tr>
+<td>FixedUpdate</td>
+<td>按固定游戏时间步长执行，一帧可能执行零次或多次</td>
+<td>消费请求、计算速度、执行移动</td>
+</tr>
+</tbody></table>
+<p>CharacterController 并不要求在 FixedUpdate 中运行；使用 Update 同样合理，而且通常更容易获得与渲染同步的移动效果。本例保留原有的固定步长设计，以便统一计算运动，但需要接受可能的额外输入延迟与视觉抖动；它也不保证跨平台确定性。</p>
+<h2 id="section-10">10. 完整代码</h2><h3>10.1 PlayerInputController.cs</h3><div class="code-block"><div class="code-bar"><span>C#</span>
+      <button type="button" class="copy-code">复制代码</button></div><pre><code class="hljs"><span class="hljs-keyword">using</span> UnityEngine;
+
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title">PlayerInputController</span> : <span class="hljs-title">MonoBehaviour</span>
+{
+    [<span class="hljs-meta">SerializeField</span>] CharacterMotor motor;
+
+    <span class="hljs-function"><span class="hljs-keyword">void</span> <span class="hljs-title">Awake</span>()</span>
+    {
+        <span class="hljs-keyword">if</span> (motor == <span class="hljs-literal">null</span>)
+            motor = GetComponent&lt;CharacterMotor&gt;();
+
+        <span class="hljs-keyword">if</span> (motor == <span class="hljs-literal">null</span>)
+        {
+            Debug.LogError(<span class="hljs-string">&quot;Missing CharacterMotor reference.&quot;</span>, <span class="hljs-keyword">this</span>);
+            enabled = <span class="hljs-literal">false</span>;
+        }
+    }
+
+    <span class="hljs-function"><span class="hljs-keyword">void</span> <span class="hljs-title">Update</span>()</span>
+    {
+        <span class="hljs-built_in">float</span> x = Input.GetAxisRaw(<span class="hljs-string">&quot;Horizontal&quot;</span>);
+        <span class="hljs-built_in">float</span> z = Input.GetAxisRaw(<span class="hljs-string">&quot;Vertical&quot;</span>);
+        motor.SetMoveDirection(<span class="hljs-keyword">new</span> Vector3(x, <span class="hljs-number">0f</span>, z));
+
+        <span class="hljs-keyword">if</span> (Input.GetButtonDown(<span class="hljs-string">&quot;Jump&quot;</span>))
+            motor.RequestJump();
+
+        <span class="hljs-keyword">if</span> (Input.GetButtonUp(<span class="hljs-string">&quot;Jump&quot;</span>))
+            motor.RequestJumpCut();
+    }
+
+    <span class="hljs-function"><span class="hljs-keyword">void</span> <span class="hljs-title">OnDisable</span>()</span>
+    {
+        <span class="hljs-comment">// 停用输入控制器时清除持续移动意图和待处理请求。</span>
+        <span class="hljs-keyword">if</span> (motor != <span class="hljs-literal">null</span>)
+            motor.ClearInput();
+    }
+}</code></pre></div><h3>10.2 CharacterMotor.cs</h3><div class="code-block"><div class="code-bar"><span>C#</span>
+      <button type="button" class="copy-code">复制代码</button></div><pre><code class="hljs"><span class="hljs-keyword">using</span> UnityEngine;
+
+[<span class="hljs-meta">RequireComponent(typeof(CharacterController))</span>]
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title">CharacterMotor</span> : <span class="hljs-title">MonoBehaviour</span>
+{
+    [<span class="hljs-meta">Header(<span class="hljs-string">&quot;Movement&quot;</span>)</span>]
+    [<span class="hljs-meta">SerializeField, Min(0f)</span>] <span class="hljs-built_in">float</span> maxSpeed = <span class="hljs-number">6f</span>;
+    [<span class="hljs-meta">SerializeField, Min(0f)</span>] <span class="hljs-built_in">float</span> acceleration = <span class="hljs-number">40f</span>;
+
+    [<span class="hljs-meta">Header(<span class="hljs-string">&quot;Vertical Movement&quot;</span>)</span>]
+    [<span class="hljs-meta">SerializeField</span>] <span class="hljs-built_in">float</span> gravity = <span class="hljs-number">-20f</span>;
+    [<span class="hljs-meta">SerializeField, Min(0f)</span>] <span class="hljs-built_in">float</span> jumpSpeed = <span class="hljs-number">7f</span>;
+    [<span class="hljs-meta">SerializeField, Min(0f)</span>] <span class="hljs-built_in">float</span> groundStickSpeed = <span class="hljs-number">2f</span>;
+    [<span class="hljs-meta">SerializeField, Range(0f, 1f)</span>] <span class="hljs-built_in">float</span> jumpCutMultiplier = <span class="hljs-number">0.5f</span>;
+
+    <span class="hljs-comment">// 操作意图与待处理事件</span>
+    Vector3 _moveIntent;
+    <span class="hljs-built_in">bool</span> _jumpRequested;
+    <span class="hljs-built_in">bool</span> _jumpCutRequested;
+
+    <span class="hljs-comment">// 运行时运动状态</span>
+    Vector3 _velocity;
+    CharacterController _cc;
+
+    <span class="hljs-keyword">public</span> Vector3 Velocity =&gt; _velocity;
+    <span class="hljs-keyword">public</span> <span class="hljs-built_in">bool</span> IsGrounded =&gt; _cc != <span class="hljs-literal">null</span> &amp;&amp; _cc.isGrounded;
+
+    <span class="hljs-function"><span class="hljs-keyword">void</span> <span class="hljs-title">Awake</span>()</span>
+    {
+        _cc = GetComponent&lt;CharacterController&gt;();
+    }
+
+    <span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-keyword">void</span> <span class="hljs-title">SetMoveDirection</span>(<span class="hljs-params">Vector3 worldDir</span>)</span>
+    {
+        worldDir.y = <span class="hljs-number">0f</span>;
+        <span class="hljs-keyword">if</span> (worldDir.sqrMagnitude &gt; <span class="hljs-number">1f</span>)
+            worldDir.Normalize();
+        _moveIntent = worldDir;
+    }
+
+    <span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-keyword">void</span> <span class="hljs-title">RequestJump</span>()</span> =&gt; _jumpRequested = <span class="hljs-literal">true</span>;
+    <span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-keyword">void</span> <span class="hljs-title">RequestJumpCut</span>()</span> =&gt; _jumpCutRequested = <span class="hljs-literal">true</span>;
+
+    <span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-keyword">void</span> <span class="hljs-title">ClearInput</span>()</span>
+    {
+        _moveIntent = Vector3.zero;
+        _jumpRequested = <span class="hljs-literal">false</span>;
+        _jumpCutRequested = <span class="hljs-literal">false</span>;
+    }
+
+    <span class="hljs-function"><span class="hljs-keyword">void</span> <span class="hljs-title">FixedUpdate</span>()</span>
+    {
+        <span class="hljs-built_in">float</span> dt = Time.fixedDeltaTime;
+
+        <span class="hljs-comment">// 1. 消费跳跃请求</span>
+        <span class="hljs-keyword">if</span> (_jumpRequested)
+        {
+            _jumpRequested = <span class="hljs-literal">false</span>;
+            <span class="hljs-keyword">if</span> (IsGrounded)
+                _velocity.y = jumpSpeed;
+        }
+
+        <span class="hljs-comment">// 2. 消费短跳请求</span>
+        <span class="hljs-keyword">if</span> (_jumpCutRequested)
+        {
+            _jumpCutRequested = <span class="hljs-literal">false</span>;
+            <span class="hljs-keyword">if</span> (_velocity.y &gt; <span class="hljs-number">0f</span>)
+                _velocity.y *= jumpCutMultiplier;
+        }
+
+        <span class="hljs-comment">// 3. 计算水平速度</span>
+        Vector3 targetHorizontal = _moveIntent * maxSpeed;
+        Vector3 horizontal = <span class="hljs-keyword">new</span> Vector3(_velocity.x, <span class="hljs-number">0f</span>, _velocity.z);
+        horizontal = Vector3.MoveTowards(
+            horizontal, targetHorizontal, acceleration * dt);
+        _velocity.x = horizontal.x;
+        _velocity.z = horizontal.z;
+
+        <span class="hljs-comment">// 4. 计算垂直速度</span>
+        <span class="hljs-keyword">if</span> (IsGrounded &amp;&amp; _velocity.y &lt;= <span class="hljs-number">0f</span>)
+            _velocity.y = -groundStickSpeed;
+        <span class="hljs-keyword">else</span>
+            _velocity.y += gravity * dt;
+
+        <span class="hljs-comment">// 5. 执行移动，并处理上方碰撞</span>
+        CollisionFlags flags = _cc.Move(_velocity * dt);
+        <span class="hljs-keyword">if</span> ((flags &amp; CollisionFlags.Above) != <span class="hljs-number">0</span> &amp;&amp; _velocity.y &gt; <span class="hljs-number">0f</span>)
+            _velocity.y = <span class="hljs-number">0f</span>;
+    }
+}</code></pre></div><p><code>Velocity</code> 和 <code>IsGrounded</code> 是只读公开属性，便于后续动画、状态判断等系统读取运动状态。<code>Velocity</code> 是计算速度，不保证等于实际位移除以时间。<code>ClearInput()</code> 用于停用输入控制器时清除残留意图，不会强制清零运动速度，因此仍保留减速效果。本例假设同一时刻只有一个输入来源控制角色。</p>
+<h2 id="section-11">11. 当前实现的局限性</h2><table>
+<thead>
+<tr>
+<th>限制</th>
+<th>后续改进方向</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>世界坐标移动</td>
+<td>摄像机相对移动、角色朝向控制</td>
+</tr>
+<tr>
+<td>加速、减速、转向共用参数</td>
+<td>独立控制运动手感</td>
+</tr>
+<tr>
+<td>空中和地面拥有相同水平控制能力</td>
+<td>增加空中控制比例</td>
+</tr>
+<tr>
+<td>无最大下落速度限制</td>
+<td>限制下落速率</td>
+</tr>
+<tr>
+<td>isGrounded 依赖最近一次 Move</td>
+<td>更精确的地面检测与地面吸附</td>
+</tr>
+<tr>
+<td>跳跃请求仅保存到下一运动步</td>
+<td>Jump Buffer、土狼时间</td>
+</tr>
+<tr>
+<td>bool 无法保存完整事件顺序</td>
+<td>按需求引入更完善的事件处理</td>
+</tr>
+<tr>
+<td>固定步长可能引起视觉抖动</td>
+<td>评估 Update 运动或视觉插值</td>
+</tr>
+<tr>
+<td>未处理移动平台、外力和复杂行为冲突</td>
+<td>后续独立设计运动与状态系统</td>
+</tr>
+</tbody></table>
+</div>
+      </div>
+      <div class="post-end">
+        <a href="../../../category/%E8%A7%92%E8%89%B2%E6%8E%A7%E5%88%B6%E4%B8%8E%E5%8A%A8%E4%BD%9C%E7%B3%BB%E7%BB%9F/"><svg aria-hidden="true" class="icon book" viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M2 4h8v1h2v1h1V5h2V4h7v2h2v14h-9v1H9v-1H0V6h2zm1 2v11h6v1h2V8H9V7H8V6zm18 0h-5v1h-1v1h-2v10h2v-1h6z" fill-rule="evenodd"/><path d="M5 9h4v2H5zm0 4h4v2H5zm10-4h4v2h-4zm0 4h4v2h-4z"/></svg> 角色控制与动作系统</a>
+        <a href="../../../"><svg aria-hidden="true" class="icon back" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4m7 7-7-7 7-7"/></svg> 回到首页</a>
+      </div>
+    </article>
+  </div></main>
+  <footer class="container site-footer">
+    <span>© 2026 Tina <svg aria-hidden="true" class="icon heart" viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M4 4h6v2h4V4h6v2h2v2h2v6h-2v2h-2v2h-2v2h-3v2H9v-2H6v-2H4v-2H2v-2H0V8h2V6h2z"/></svg></span>
+    <a href="#top">回到顶部 <svg aria-hidden="true" class="icon up" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V4m-7 7 7-7 7 7"/></svg></a>
+  </footer>
+  <dialog id="search-dialog" aria-label="搜索笔记">
+    <div class="search-field">
+      <svg aria-hidden="true" class="icon search" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="7.4"/><path d="m16 16 5 5"/></svg>
+      <input type="search" id="search-input" aria-label="搜索笔记" placeholder="搜索标题、摘要或标签" autofocus autocomplete="off">
+      <button class="icon-button" type="button" aria-label="关闭搜索" data-close><svg aria-hidden="true" class="icon close" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
+    </div>
+    <p class="result-label" aria-live="polite">全部笔记</p>
+    <div class="results">
+      <a href="../../../article/%E8%A7%92%E8%89%B2%E6%8E%A7%E5%88%B6%E4%B8%8E%E5%8A%A8%E4%BD%9C%E7%B3%BB%E7%BB%9F/Unity%20%E8%A7%92%E8%89%B2%E6%8E%A7%E5%88%B6%E4%B8%8E%E5%8A%A8%E4%BD%9C%E7%B3%BB%E7%BB%9F%EF%BC%9A%E5%9F%BA%E7%A1%80%E8%A7%92%E8%89%B2%E7%A7%BB%E5%8A%A8/" data-keywords="角色控制与动作系统 Unity C# 角色控制 本笔记从最简单的水平移动开始，逐步实现加减速、重力、跳跃和可变跳跃高度，并将输入读取与运动计算拆分为两个独立脚本。">
+        <span>Unity 角色控制与动作系统：基础角色移动</span><svg aria-hidden="true" class="icon arrow" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
+      </a></div>
+  </dialog>
+  
+</body>
+</html>
